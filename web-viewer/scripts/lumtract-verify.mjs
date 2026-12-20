@@ -382,9 +382,10 @@ if (taste) {
     check('品味原则', `${p.id} 证据可回溯`, evOk ? 1 : 0, 1, '>=', 'evidence', '', 'diamond');
     check('品味原则', `${p.id} 含反例与复审条件`, p.counterexample && p.revisit_on ? 1 : 0, 1, '>=', '闸门', '', 'diamond');
     check('品味原则', `${p.id} 状态合法`, ['candidate', 'active', 'retired'].includes(p.status) ? 1 : 0, 1, '>=', 'status', '', 'diamond');
-    if (p.status === 'active') {
-      check('品味原则', `${p.id} active 须人类签署`, p.signed_by ? 1 : 0, 1, '>=', '签署门', '', 'diamond');
-    }
+    // 签署门固定检查：active 必须带人类签署者与日期（candidate/retired 自动通过）
+    const signedOk =
+      p.status !== 'active' || (Boolean(p.signed_by) && /^\d{4}-\d{2}-\d{2}$/.test(p.signed_at ?? ''));
+    check('品味原则', `${p.id} 签署门`, signedOk ? 1 : 0, 1, '>=', '签署门', '', 'diamond');
   }
 }
 

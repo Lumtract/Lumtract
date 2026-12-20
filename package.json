@@ -6,7 +6,12 @@
     "build": "npm run build --prefix web-viewer",
     "storybook": "npm run storybook --prefix web-viewer",
     "verify": "node web-viewer/scripts/lumtract-verify.mjs",
-    "test": "npm run test --prefix web-viewer"
+    "test": "npm run test --prefix web-viewer",
+    "brief": "node web-viewer/scripts/lumtract-brief.mjs",
+    "taste": "node web-viewer/scripts/lumtract-taste.mjs",
+    "derive:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON web-viewer/scripts/lumtract-derive.mjs --check",
+    "derive:refresh": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON web-viewer/scripts/lumtract-derive.mjs --refresh",
+    "derive:fork": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON web-viewer/scripts/lumtract-derive.mjs --fork"
   },
   "comments": {
     "为什么需要它": "根目录没有 package.json，在根跑 npm run build 会 ENOENT。",
