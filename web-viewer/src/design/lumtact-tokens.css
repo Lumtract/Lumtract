@@ -2,7 +2,7 @@
    Lumtact · 水之波光 · 触境
    The Water's Gleam · Tactile Realm
    设计令牌 · 单一事实源（Single Source of Truth）
-   v10.0.1-alpha · AUD-008
+   v10.0.2-alpha · AUD-008
    ─────────────────────────────────────────────────────────
    【为什么是单一事实源】
    AUD-007 审计：61 种令牌在 4 个组件间重复定义 41 项，
@@ -64,6 +64,9 @@
   --warn-fg:      #E0A83C;
   --danger-fill:  #A81E17;
   --danger-fg:    #F08A80;
+  /* [ENG: WCAG 2.1 AA] 填充上的文字须 ≥4.5:1：
+     #FFD6D1 on #A81E17 = 5.52:1；原 --danger-fg #F08A80 仅 3.02:1 */
+  --danger-on-fill: #FFD6D1;
 
   /* ── 行状态三级 · 层级单调 [L-001] ──────────────────────
      [PHYS: L-001] 视觉层级映射信息层级，必须单调
@@ -156,14 +159,18 @@
   --line:         #E2E2E2;
   --line-strong:  #CFCFCF;
 
-  --brand-fg:     #FFFFFF;
+  /* [ENG: WCAG 2.1 AA] 填充上的前景：白字 on #2B8CBE 仅 3.75:1，
+     与暗色同用深色 #06131A（5.02:1）—— 生存权 > 基因 */
+  --brand-fg:     #06131A;
 
   --success-fill: #4CAF50;
   --success-fg:   #1B5E20;
   --warn-fill:    #F5A623;
   --warn-fg:      #6B4700;
-  --danger-fill:  #E5533D;
+  /* [ENG: WCAG 2.1 AA] 填充加深到 #B3261E，白字 6.54:1 */
+  --danger-fill:  #B3261E;
   --danger-fg:    #8C1D14;
+  --danger-on-fill: #FFFFFF;
 
   --row-zebra:    rgba(0, 0, 0, .033);
   --row-hover:    rgba(0, 0, 0, .073);
@@ -190,6 +197,7 @@
   --line:         #2E2E2E;
   --line-strong:  #3D3D3D;
   --brand-fg:     #06131A;
+  --danger-on-fill: #FFD6D1;
   --row-zebra:    rgba(255, 255, 255, .026);
   --row-hover:    rgba(255, 255, 255, .057);
   --row-sel:      rgba(255, 255, 255, .099);

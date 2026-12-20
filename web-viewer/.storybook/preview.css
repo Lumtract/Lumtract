@@ -1,0 +1,5 @@
+/* Storybook 画布：用 Lumtact 基底令牌承托组件，而不是 Tailwind 的白底 */
+body {
+  background: var(--bg-base, #1a1a1a) !important;
+  color: var(--text-1, #ededed);
+}

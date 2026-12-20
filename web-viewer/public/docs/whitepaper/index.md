@@ -69,7 +69,7 @@ Lumtract 是一个基于 Rust + Next.js 的 DAG（有向无环图）可视化平
 
 ## 组件库
 
-Lumtract 的组件基于上述设计令牌构建。交互状态（hover、focus、active）、悬浮详情四档与标签分型遵循 [交互反馈与状态指南](../engineering-guide/interaction/feedback-and-states.md)（ADR-0009）；布局的融合/排除/渐进披露/层叠遵循 [布局层级与层叠指南](../engineering-guide/layout/hierarchy-and-layers.md)。新界面的交互状态基准组件是 `WaveButton`。
+Lumtract 的组件基于上述设计令牌构建。交互状态（hover、focus、active）、悬浮详情四档与标签分型遵循 [交互反馈与状态指南](../engineering-guide/interaction/feedback-and-states.md)（ADR-0009）；布局的融合/排除/渐进披露/层叠遵循 [布局层级与层叠指南](../engineering-guide/layout/hierarchy-and-layers.md)。新界面的交互状态基准组件是 `WaveButton`（已通过 `useInteractionState` 消费单一 `data-state`）。
 
 ### LumtractButton（Storybook legacy）
 

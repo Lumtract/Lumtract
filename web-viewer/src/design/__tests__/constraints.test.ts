@@ -55,6 +55,24 @@ describe('一 · 对比度（WCAG AA / [PHYS: P-001]）', () => {
   survival('浅色 正文 / surface', contrastRatio(LIGHT['--text-1'], LIGHT['--bg-surface']), 4.5, '>=', 'P-001');
   survival('浅色 次级 / surface', contrastRatio(LIGHT['--text-2'], LIGHT['--bg-surface']), 4.5, '>=', 'P-001');
   survival('浅色 三级 / surface', contrastRatio(LIGHT['--text-3'], LIGHT['--bg-surface']), 3.0, '>=', 'P-001');
+
+  // 按钮前景/填充对比度（WCAG 2.1 AA 正文 4.5:1；[ENG] 合规契约，非钻石）
+  const checkButtonContrast = (
+    label: string,
+    fg: string,
+    bg: string,
+  ) => {
+    it(`${label} ≥ 4.5:1 — [ENG: WCAG 2.1 AA]`, () => {
+      expect(
+        contrastRatio(fg, bg),
+        `${label}：对比度不足 4.5:1，违反 L0 上线硬门（[ENG] 合规契约）`,
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  };
+  checkButtonContrast('暗色 主按钮', ROOT['--brand-fg'], ROOT['--brand-fill']);
+  checkButtonContrast('暗色 危险按钮', ROOT['--danger-on-fill'], ROOT['--danger-fill']);
+  checkButtonContrast('浅色 主按钮', LIGHT['--brand-fg'], LIGHT['--brand-fill'] ?? ROOT['--brand-fill']);
+  checkButtonContrast('浅色 危险按钮', LIGHT['--danger-on-fill'], LIGHT['--danger-fill']);
 });
 
 describe('二 · 被遮蔽处仍可读（[PHYS: P-014] 与 P-001 的边界）', () => {

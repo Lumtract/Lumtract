@@ -20,6 +20,8 @@ function determineState(interactions) {
 ```
 **优先级**：`focus > active > hover > default`。
 
+**参考实现**：`src/design/useInteractionState.ts`（纯裁决函数 `resolveInteractionState` + 事件采集 hook）；`WaveButton` 已消费 `data-state`。`disabled` / `busy` 固定回 `default`，同时保留原生 `disabled` / `aria-disabled` / `aria-busy` 语义属性。
+
 ### 1.1 持久语义状态与瞬时意图分层
 
 `selected` / `expanded` / `error` / `busy` / `checked` 是**持久语义状态**，不是瞬时意图栈里的成员：它们通过可访问性属性表达（`aria-selected` / `aria-expanded` / `aria-invalid` / `aria-busy`），视觉上必须与瞬时态分层，不能用“再叠一层 Alpha”实现。`disabled` / `busy` 决定是否可触发，不参与 `data-state` 优先级栈。

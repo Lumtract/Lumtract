@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useRef } from 'react';
 import { LumtactRipple } from './LumtactRipple';
 import type { Tier } from '../design/tokens';
+import { useInteractionState } from '../design/useInteractionState';
 
 /**
  * Lumtact 按钮
@@ -43,6 +44,10 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
     ref,
   ) {
     const btnRef = useRef<HTMLButtonElement | null>(null);
+    const { state, setRef: setInteractionRef } = useInteractionState<HTMLButtonElement>({
+      disabled: rest.disabled === true,
+      busy,
+    });
 
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -59,10 +64,11 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
     const setRef = useCallback(
       (node: HTMLButtonElement | null) => {
         btnRef.current = node;
+        setInteractionRef(node);
         if (typeof ref === 'function') ref(node);
         else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = node;
       },
-      [ref],
+      [ref, setInteractionRef],
     );
 
     // 键盘激活时，波从按钮中心长出（因的位置 = 按钮本身）
@@ -118,6 +124,7 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
           onClick={handleClick}
           onKeyDown={handleKeyDown}
           {...rest}
+          data-state={state}
         >
           {busy && <span className="lumtact-spinner" aria-hidden="true" />}
           <span className="lumtact-btn__label">{children}</span>

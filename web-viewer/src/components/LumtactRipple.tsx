@@ -54,12 +54,14 @@ export function LumtactRipple({
   disabled = false,
 }: RippleHostProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const clipRef = useRef<HTMLSpanElement>(null);
   const liveRef = useRef<Set<HTMLElement>>(new Set());
 
   const spawn = useCallback(
     (clientX: number, clientY: number, opts: SpawnOptions = {}) => {
       const host = hostRef.current;
-      if (!host) return;
+      const clip = clipRef.current;
+      if (!host || !clip) return;
 
       // T2 及以下不出波：光可以熄，触碰必须有回应（由亮度阶梯承载）
       if (tier === 'T2' || tier === 'T3') return;
@@ -117,7 +119,7 @@ export function LumtactRipple({
         `--wave-ease:${easing}`,
       ].join(';');
 
-      host.appendChild(el);
+      clip.appendChild(el);
       liveRef.current.add(el);
 
       // 播完自我销毁 —— R-003：不留节点，不维持合成
@@ -157,6 +159,7 @@ export function LumtactRipple({
       data-tier={tier}
     >
       {children}
+      <span ref={clipRef} className="lumtact-ripple-clip" aria-hidden="true" />
     </Tag>
   );
 }

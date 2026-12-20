@@ -24,14 +24,23 @@
 }
 
 /* ── 波源容器 ─────────────────────────────────────────
-   overflow:hidden —— 波被容器裁切。
-   和「属于容器的东西必须接受容器形状」是同一条规则。
+   波被独立裁剪层裁切，而不是由外层容器裁切：
+   外层若 overflow:hidden，会把按钮 ::after 撑出的 44px 热区一并裁掉
+   （sm 32px / md 40px 实测点击按钮外 5px 命中容器而非按钮）。
+   裁剪层只装波，尺寸与容器一致 —— 波仍属于容器形状，
+   容器自身不裁剪，热区得以真正越出视觉边界。
 */
 .lumtact-ripple-host {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: inline-block;
   vertical-align: middle;
+}
+.lumtact-ripple-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 /* ── 波纹本体 ────────────────────────────────────────────
@@ -169,28 +178,34 @@
 }
 .lumtact-btn--danger {
   background: var(--danger-fill, #a81e17);
-  color: var(--danger-fg, #f08a80);
+  color: var(--danger-on-fill, #ffd6d1);
 }
 
 /* hover 仅在真悬停设备上生效 —— 触摸设备不留卡住的 hover */
-@media (hover: hover) {
-  .lumtact-btn:not(:disabled):hover { filter: brightness(1.12); }
-  .lumtact-btn--ghost:not(:disabled):hover { background: var(--card-hover); }
+/* 瞬时状态统一消费 data-state（IX-03 / state-management.md）。
+   :focus-visible 保留为无 JS / 水合前的基础焦点可见 fallback；
+   逻辑层优先级 focus > active > hover > default 由 useInteractionState 裁决。 */
+@media (hover: hover) and (pointer: fine) {
+  .lumtact-btn[data-state='hover']:not(:disabled) { filter: brightness(1.12); }
+  .lumtact-btn--ghost[data-state='hover']:not(:disabled) { background: var(--card-hover); }
 }
 
+.lumtact-btn[data-state='focus'],
 .lumtact-btn:focus-visible {
   outline: 2px solid var(--brand, #2b8cbe);
   outline-offset: 2px;
 }
+.lumtact-btn[data-state='active']:not(:disabled) { filter: brightness(0.94); }
 .lumtact-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .lumtact-btn.is-busy { cursor: progress; }
-.lumtact-btn.is-busy:focus-visible { outline-color: var(--brand, #2b8cbe); }
+.lumtact-btn.is-busy:focus-visible,
+.lumtact-btn.is-busy[data-state='focus'] { outline-color: var(--brand, #2b8cbe); }
 
 /* T2 降级：不出波，但触碰必须有回应 [公理二]
    光可以熄，回应不能没有。
 */
-.lumtact-btn[data-tier='T2']:active,
-.lumtact-btn[data-tier='T3']:active {
+.lumtact-btn[data-tier='T2'][data-state='active'],
+.lumtact-btn[data-tier='T3'][data-state='active'] {
   filter: brightness(1.4);
 }
 

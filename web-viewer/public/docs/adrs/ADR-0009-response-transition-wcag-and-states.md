@@ -98,7 +98,32 @@
 | 2 | 12 张原则卡落成两份工程指南 | ✅ 本 ADR 随附交付 |
 | 3 | 组件与样式债务修复（sessions / WaveButton / LumtractButton） | ✅ 本 ADR 随附交付 |
 | 4 | P-004 的一手实验文献复核（学龄前/成人反应时研究） | ⏳ 待检索 |
-| 5 | 悬浮显示/隐藏延迟实测与 token 化；LumtractButton 迁入 `data-state` | ⏳ 待启动 |
+| 5 | 悬浮显示/隐藏延迟实测与 token 化；`LumtractButton` 迁入 `data-state` | ⏳ WaveButton 已迁；LumtractButton 与延迟 token 待做 |
+| 6 | Storybook 走查与实现修复（preview 重名、44px 热区被裁、按钮对比度、data-state 参考实现） | ✅ 2026-12-20，快照 `lumtract@1.2.0+2026-12-20` |
+| 7 | 真实下游 Cellrix Helix 工作台的浮层/焦点差距同步 | ⏳ 待消费方仓库处理（见 §6.2） |
+
+---
+
+## 6. 走查与下游核对补充（2026-12-20）
+
+### 6.1 Storybook 与实现走查修复
+
+- **Storybook 样式入口失效**：`.storybook/preview.ts` 与 `preview.tsx` 重名，Storybook 优先加载前者（仅引入 Tailwind `globals.css`），所有 Lumtact story 裸样式渲染。已删除 `preview.ts`，统一到 `preview.tsx`（引入 tokens / `lumtact.css` / `lumtact-sessions.css`），补 Dark/Light 主题工具栏与深色画布，并新增会话列表 story 覆盖 `lumtact-sessions.css`。
+- **44px 热区被裁掉**：`WaveButton` 的 `::after` 撑出 44px，但外层 `.lumtact-ripple-host { overflow:hidden }` 将其裁回 32/40px（实测 `sm` 按钮上方 5px 命中容器而非按钮）。`LumtactRipple` 新增独立裁剪层 `.lumtact-ripple-clip`，host 改 `overflow: visible`；复验 `sm` 热区真实越界命中，波纹仍被限制在按钮尺寸内。
+- **按钮对比度失败（WCAG 2.1 AA 4.5:1）**：浅色主按钮白字 on `#2B8CBE` = 3.75:1；危险按钮暗色 3.02:1、浅色 2.45:1。修复：浅色 `--brand-fg` 改 `#06131A`（5.02:1）；新增 `--danger-on-fill`（暗 `#FFD6D1` on `#A81E17` = 5.52:1；浅 `#FFFFFF` on `#B3261E` = 6.54:1）。`lumtact-tokens.css` / `tokens.ts` → **v10.0.2-alpha**；`constraints.test.ts` 增 4 条按钮对比度 `[ENG: WCAG 2.1 AA]` 断言。
+- **`data-state` 参考实现**：新增 `src/design/useInteractionState.ts`（纯函数 `resolveInteractionState` + DOM 事件 hook，优先级 `focus > active > hover > default`，`disabled`/`busy` 固定 `default`）及单测；`WaveButton` 消费 `[data-state]`，CSS 的 hover/focus/active 改消费 `[data-state]`（保留 `:focus-visible` 无 JS fallback）。`LumtractButton`、输入框/表格与 `lumtact-sessions.css` 仍为 legacy/fallback。
+- **推导资产**：fork 新快照 `lumtract@1.2.0+2026-12-20`，`1.1.0` 标 superseded。
+- **未证/遗留**：tokens 注释声称“auto 跟随系统”，但当前 CSS 只有 `:root` 暗色与显式 `light`/`dark`，没有 `@media (prefers-color-scheme)` 实现；Storybook 工具栏暂只提供 Dark/Light 手动切换。
+
+### 6.2 下游消费方核对（Cellrix Helix 工作台，只读，未跨仓修改）
+
+- 真实消费方位于 `Cellrix/cli/src/serve.rs` 内嵌的 Helix 工作台 WebUI（`anaphase-helix` 的 `up --cockpit` 入口指向该生态工作台）；`Cellrix/docs/PLAN-webui-theme.md` 记录其继承 Lumtract 的空间/圆角/热区与 `data-state` 协议，并做过手动 CDP 验证。
+- Cellrix 以复制令牌/内联样式方式使用 Lumtact，不直接 import Lumtract CSS 或 tokens：本轮 Lumtract 令牌修复不会自动流入 Cellrix。
+- 静态核对（未运行 Cellrix 页面或读屏实测）发现的待同步差距：
+  1. `.memtip` hover/focus 显示，但全局 `Escape` 只关闭 `traceMask`，不关闭 `.memtip`（WCAG 1.4.13 可清除）。
+  2. `.memtip` 长文本位于 `<button class="memchip">` 内，且无 `aria-hidden` / `aria-describedby`，可能把最多约 1200 字并入按钮可访问名。
+  3. `.memtip` `max-height:40vh; overflow:auto` 且不可聚焦，键盘用户无法独立滚动；依赖点击打开 trace 抽屉看全文。
+  4. `serve.rs` 注释写 `focus > active > hover`，实现 `_stActive?'active':_stFocus?'focus'` 实际为 `active > focus`，与本指南优先级不一致。
 
 ---
 

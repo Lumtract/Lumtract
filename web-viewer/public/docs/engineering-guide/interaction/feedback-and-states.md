@@ -102,7 +102,7 @@ const state = disabled
 | 错误 | `aria-invalid="true"` + 错误文本（`aria-describedby`） | 边框 + 图标 + 文本说明 | 只用红色边框 |
 | 忙碌 | `aria-busy="true"` + `aria-disabled` 或阻止重复提交 | spinner/进度 + 文案 | 只转圈却不阻止重复提交；`busy` 导致键盘焦点丢失 |
 
-> **迁移状态**：仓库中既有组件仍在使用 `:hover` / `:focus-visible` 伪类选择器（`lumtact.css`、`lumtact-sessions.css`）并带 `TODO: [DEBT]`。本轮修复先补齐非 hover 入口、热区与 reduced-motion；新增组件必须消费 `data-state`，不得再新增伪类叠加。
+> **迁移状态（2026-12-20 走查后）**：`WaveButton` 已迁入 `data-state`（参考实现 `src/design/useInteractionState.ts`，优先级 `focus > active > hover > default`）；`LumtractButton` 保持 legacy，迁入 `data-state` 仍记为 `TODO: [DEBT]`。`lumtact.css` 的输入框/表格与 `lumtact-sessions.css` 仍以 `:hover` / `:focus-visible` 伪类作降级 fallback（带 `TODO: [DEBT]`），补齐非 hover 入口、热区与 reduced-motion；新增组件必须消费 `data-state`，不得再新增伪类叠加。
 
 ---
 
