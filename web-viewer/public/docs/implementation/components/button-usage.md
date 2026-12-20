@@ -1,4 +1,6 @@
 # Button 组件使用指南
+> **执行基准**：交互状态、反馈闭环、悬浮四档与标签分型以 [交互反馈与状态指南](../../engineering-guide/interaction/feedback-and-states.md) 为准；本页示例中的旧时间口径已按 ADR-0009 校准。
+>
 > [RULE] 本指南依据以下工程规则推导：
 > 1. [布局与尺寸规范 · 触摸目标](../../engineering-guide/layout/sizing.md#1-触摸目标)
 > 2. [颜色基因映射 · 涟漪层透明度梯度](../../engineering-guide/tokens/color-gene.md#3-涟漪层透明度梯度)
@@ -39,7 +41,7 @@ Button 使用 `data-state` 属性控制样式，由逻辑层维护优先级栈�
 .button[data-state="hover"] {
   background-color: color-mix(in srgb, var(--color-gene-water-blue) var(--alpha-hover), transparent);
   /* 此时 Alpha = 0.30 */
-  transition: background-color 100ms ease-out; /* 符合感知下限 */
+  transition: background-color 120ms ease-out; /* 按下过渡参考（[ENG]）；首次可感反馈在按下瞬间 ≤100ms 内出现 */
 }
 ```
 ---
@@ -53,14 +55,14 @@ Button 使用 `data-state` 属性控制样式，由逻辑层维护优先级栈�
 > [RULE] 详见 [颜色基因映射 · 信号层色相](../../engineering-guide/tokens/color-gene.md#6-信号层色相双重编码)
 ---
 ## 5. 加载状态
-操作反馈必须跨越因果感知下限 (100ms)。若操作耗时可能超过 1s，需显示 Loading。
+操作后首次可感反馈须在 **≤100ms** 内出现（P-004 响应上限，`[ENG]` 上线门禁）；若操作可能超过 1s，需显示 Loading（P-007）。
 ```jsx
 <Button loading>
   提交中...
 </Button>
 ```
-*   **行为**：点击后立即进入 `loading` 状态（锁定交互）。
-*   **动效**：Spinner 旋转 600ms 后若未完成，建议显示文字提示“请稍候”，防止焦虑。
+*   **行为**：点击后立即进入 `loading` 状态，并锁定交互、阻止重复触发（IX-06）；loading 不得移除键盘焦点。
+*   **动效**：Spinner 持续旋转；超过 1s 仍未完成时提供文字提示“请稍候”；超过 10s 必须给确定性进度或剩余时间估算（P-007）。
 ---
 ## 6. 常见错误
 ❌ **错误：仅靠颜色区分状态**

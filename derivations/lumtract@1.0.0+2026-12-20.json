@@ -4,7 +4,7 @@
   "theme": "lumtract",
   "version": "1.0.0",
   "derived_at": "2026-12-20",
-  "status": "active",
+  "status": "superseded",
   "supersedes": null,
   "parents": [],
   "role": "判例（precedent）：只作新主题设计的参照，不是约束源；新主题仍须从当前约束库重新推导。",

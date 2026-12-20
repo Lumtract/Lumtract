@@ -6,6 +6,12 @@ const meta: Meta<typeof LumtractButton> = {
   component: LumtractButton,
   parameters: {
     layout: 'centered',
+    docs: {
+      description: {
+        component:
+          'Legacy Storybook 视觉实验组件（未在 components/index.ts 导出）。交互基准见 WaveButton 与 docs/engineering-guide/interaction/feedback-and-states.md；本组件已补 44px 热区、focus-visible 外环与 reduced-motion 降级，迁入 data-state 协议记为 [DEBT]。',
+      },
+    },
     backgrounds: {
       // 为了看清 Glass 效果，我们在 Storybook 里加个深色背景预设
       values: [
@@ -17,7 +23,8 @@ const meta: Meta<typeof LumtractButton> = {
   tags: ['autodocs'],
   argTypes: {
     mode: { control: 'select', options: ['solid', 'glass', 'ghost'] },
-    size: { control: 'select', options: ['sm', 'md', 'lg'] }
+    size: { control: 'select', options: ['sm', 'md', 'lg'] },
+    disabled: { control: 'boolean' },
   }
 };
 
@@ -43,6 +50,14 @@ export const GhostMode: Story = {
   args: {
     mode: 'ghost',
     children: '静默模式',
+  },
+};
+
+export const DisabledMode: Story = {
+  args: {
+    mode: 'solid',
+    disabled: true,
+    children: '不可用',
   },
 };
 

@@ -69,20 +69,20 @@ Lumtract 是一个基于 Rust + Next.js 的 DAG（有向无环图）可视化平
 
 ## 组件库
 
-Lumtract 的组件基于上述设计令牌构建。交互状态（hover、focus、active）遵循 [推导引擎 § 反馈权](../derivation.md#342-冲突裁决顺位) 协议。
+Lumtract 的组件基于上述设计令牌构建。交互状态（hover、focus、active）、悬浮详情四档与标签分型遵循 [交互反馈与状态指南](../engineering-guide/interaction/feedback-and-states.md)（ADR-0009）；布局的融合/排除/渐进披露/层叠遵循 [布局层级与层叠指南](../engineering-guide/layout/hierarchy-and-layers.md)。新界面的交互状态基准组件是 `WaveButton`。
 
-### LumtractButton
+### LumtractButton（Storybook legacy）
 
-- **基础样式**：主强调色背景，白色文字，`12px` 圆角
-- **交互状态**：
-  - `hover`: 亮度提升，轻微辉光
-  - `active`: 亮度提升，涟漪动画扩散
-  - `focus`: `2px` 外环，确保键盘导航可见性
-- **尺寸变体**：
-  - `sm`: 移动端需覆盖为 `min-h-[44px]`（[DEBT] 热区追踪）
-  - `md` / `lg`: 桌面端标准尺寸
+- **定位**：Storybook 视觉实验组件，未在 `components/index.ts` 导出，不是公开 API；新界面优先使用 `WaveButton`。交互状态协议迁入 `data-state` 仍记为 `TODO: [DEBT]`。
+- **基础样式**：`solid` / `glass` / `ghost` 三种模式；`sm` / `md` / `lg` 三档，全部以 `min-h: var(--hit-min)` 保证 44px 热区（不再用 32px 小按钮）。
+- **交互状态（与实现一致）**：
+  - `hover`: 仅在可悬停设备生效，亮度提升 / 辉光变化（Tailwind v4 `hover:` 媒体查询）
+  - `active`: `motion-safe` 下轻微缩放（`scale-0.95`）；`reduced-motion` 下不位移
+  - `focus-visible`: `2px` 外环 + `2px` offset（不再 `outline: none`）
+  - `disabled`: 降低不透明度并禁用指针事件
+- **已移除的失真描述**：旧版声称的“active 涟漪扩散”与未定义 keyframes 的 infinite shimmer 均不在 `LumtractButton` 中实现；涟漪由 `WaveButton` / `LumtactRipple` 承担。
 
-**设计依据**：遵循 [PHYS:P-005] 注意力切换舒适区（200–350ms）、[PHYS:P-010] 热区 ≥ 44px。
+**设计依据**：遵循 [P-005] 注意力切换舒适区（200–350ms）、[P-010] 热区 ≥ 44px、[R-005] reduced-motion 降级与 [N-021] 焦点可见。
 
 ---
 

@@ -15,6 +15,12 @@
 - 旧快照不可变：新增推导用 `npm run derive:fork -- <id> --version <next> --date <YYYY-MM-DD>` 或新建快照文件；旧快照只允许改 `status`（stale / superseded）。
 - `inherit: false` 的 GENE 令牌不默认带入新主题。
 
+## 交互 / 布局改动（唯一基准）
+
+- 状态、反馈、悬浮四档、标签分型：先读 `web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md`。
+- 融合 / 排除 / 渐进披露 / 层叠遮挡：先读 `web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md`。
+- 口径来由：`web-viewer/public/docs/adrs/ADR-0009-response-transition-wcag-and-states.md`（P-004 为 `[ENG]` 响应上限 ≤100ms，不是 >100ms 下限；WCAG 是 `[ENG]` 合规硬门，不叫钻石）。
+
 ## 品味原则（人类闸门 · 红线）
 
 - AI 只能提议 `candidate`；**禁止**自行把 `candidate` 改为 `active`，**禁止**代填 `signed_by` / `signed_at`。

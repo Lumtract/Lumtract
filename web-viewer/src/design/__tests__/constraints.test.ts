@@ -96,9 +96,14 @@ describe('二 · 被遮蔽处仍可读（[PHYS: P-014] 与 P-001 的边界）', 
   check(LIGHT, '昼');
 });
 
-describe('三 · 时间窗口（碳基感知边界）', () => {
-  // [PHYS: P-004] 因果感知下限 100ms —— 低于此，反馈在感知层面不存在
-  survival('dur-press', numOf(ROOT['--dur-press']), 100, '>', 'P-004');
+describe('三 · 时间窗口', () => {
+  // [ENG: P-004 / ADR-0009] 响应上限 ≤100ms 是首次可感反馈；--dur-press 120ms
+  // 只是按下过渡的工程参考，不是“必须 >100ms 的物理下限”。
+  it('dur-press 工程转场参考（0 < x ≤ 200ms）— [ENG: P-004 / ADR-0009]', () => {
+    const v = numOf(ROOT['--dur-press']);
+    expect(v).toBeGreaterThan(0);
+    expect(v).toBeLessThanOrEqual(200);
+  });
   // [PHYS: P-005] 200–350ms 注意力切换舒适区
   survival('dur-state 下限', numOf(ROOT['--dur-state']), 200, '>=', 'P-005');
   survival('dur-state 上限', numOf(ROOT['--dur-state']), 350, '<=', 'P-005');
@@ -121,10 +126,12 @@ describe('五 · 热区（[PHYS: P-010]）', () => {
   survival('hit-min', numOf(ROOT['--hit-min']), 44, '>=', 'P-010');
 });
 
-describe('六 · 波纹起始半径（[PHYS: P-004]）', () => {
-  // 起始半径下限是可见性的真正保证者，不是缓动曲线。
+describe('六 · 波纹起始半径（[ENG: P-004]）', () => {
+  // 起始半径下限是响应窗内可见性的工程保证者，不是缓动曲线，也不是生理钻石。
   // scale(0) 在小容器上只有 1.7px —— 肉眼不可见。
-  survival('wave-min-r', numOf(ROOT['--wave-min-r']), 9, '>=', 'P-004');
+  it('wave-min-r ≥ 9px — [ENG: P-004]', () => {
+    expect(numOf(ROOT['--wave-min-r'])).toBeGreaterThanOrEqual(9);
+  });
 });
 
 describe('七 · 边缘遮蔽强度（[PHYS: P-001] 与克制性）', () => {

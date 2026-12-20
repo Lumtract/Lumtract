@@ -27,7 +27,7 @@
 把「每一个设计值都可以被追溯到一条经过验证的目的、一组被诚实的约束、一次清晰的冲突裁决、一个明确的来源标注」从人的自律，变成机器可读、可质疑、可推翻的结构。
 
 - **意图**：Agent 读到代码，就读到语义。`tokens.ts` 每个值带 `source / constraints / why / hardness`；stories 的 docs 块写版本推翻史。
-- **规则而非动效**：「果，从因的那个位置长出」—— 起始 <100ms 必须可见（P-004）、并发有上限（R-001）、闲置时停止（R-003 / D-002）。三条边界缺一即退化为装饰。
+- **规则而非动效**：「果，从因的那个位置长出」—— 起始 ≤100ms 必须可见（P-004，`[ENG]` 响应上限）、并发有上限（R-001）、闲置时停止（R-003 / D-002）。三条边界缺一即退化为装饰。
 - **品味 = 可被领域共识检验的判断力**，不是个人偏好、不是装饰。品味不靠 AI 自行判断，靠人类写下的契约被检查；无 GAP 段落的验收不成立。
 
 ## 二 · 边界（不做什么）
@@ -35,7 +35,7 @@
 | 不做 | 为什么 |
 |---|---|
 | 把 [GENE] demo 皮肤（暗色、圆角、水蓝、微光、有机形态、深海发光）写成方法本质 | 违反卷一附录 v1.1；方法是无色无风格的 |
-| 把工程手段冒充约束 | 9 项工程阈值是达到钻石约束的手段，不是约束本身 |
+| 把工程手段冒充约束 | 11 项工程阈值是达到钻石约束的手段，不是约束本身 |
 | 固化未经证实的起点 | 所有 [PURPOSE] 为临时值；`verify.mjs` 明写「尚未固化」；卷一公理四：目的是第一推动 |
 | 用「全部通过 123 / 123」当绿侧证据 | 绿集合无 fixture = UNMEASURED；须 `pass + alive`，探针报两个世界 |
 | 手打自证 ✅、印会腐烂的快照数字 | 自证行由生成器计算；活读数由命令给出 |
@@ -47,11 +47,11 @@
 
 | 资产 | 事实源 | 它隐藏的变化决策 |
 |---|---|---|
-| 6 个组件：WaveButton / BreathInput / EdgeVeilTable / Ripple 实验台 / Tier 降级阶梯（`Lumtact` 组 5 个）+ LumtractButton（独立 `Lumtract/Button` 组） | `web-viewer/src/components/**/*.stories.tsx` + `*.tsx` | 每个组件验证一组约束（P-010、P-004、P-019、P-014、帧率探针），不是六个皮肤；LumtractButton `sm` 变体带 `[DEBT] 热区追踪` |
+| 6 个组件：WaveButton / BreathInput / EdgeVeilTable / Ripple 实验台 / Tier 降级阶梯（`Lumtact` 组 5 个）+ LumtractButton（独立 `Lumtract/Button` 组） | `web-viewer/src/components/**/*.stories.tsx` + `*.tsx` | 每个组件验证一组约束（P-010、P-004、P-019、P-014、帧率探针），不是六个皮肤；LumtractButton 为 Storybook legacy 实验组件，已补 44px 热区、focus-visible 外环与 reduced-motion，迁入 `data-state` 记为 `[DEBT]` |
 | 底层基础件：`LumtactRipple.tsx` / `useTier.ts` / `lumtact-tokens.css` / `tokens.ts` / `contrast.ts` / `css-scan.ts` | `web-viewer/src/components/`（`LumtactRipple.tsx` / `useTier.ts`）· `web-viewer/src/design/`（`lumtact-tokens.css` / `tokens.ts` / `contrast.ts` / `css-scan.ts`） | 令牌单一事实源；CSS 与 TS 同源，不得各自漂移 |
 | 四卷 + 索引 + 证据 + ADR | `web-viewer/public/docs/` · `adrs/` · `engineering-guide/` | 知识从上往下流，质疑从下往上流；实例永不反向修改公理 |
 | 知识图谱数据 | `dag-generator` 扫描 docs → `dag-manifest.json` | 引擎生成，不手抄；路径基于当前工作目录解析 |
-| 三道关卡 | `lumtract-verify.mjs`（114 钻石/钢铁阻断 + 9 工程阈值仅警告）· `vitest` · `next build` | 谁都替代不了谁：实测 rowKey 泛型逆变错误只有 build 抓到 |
+| 三道关卡 | `lumtract-verify.mjs`（187 钻石/钢铁阻断 + 11 工程阈值仅警告）· `vitest` · `next build` | 谁都替代不了谁：实测 rowKey 泛型逆变错误只有 build 抓到 |
 | 架构层 | Rust `dag-generator` · `api-server` · Next.js 16 `web-viewer` · Storybook 10 | 数据驱动视图；模块边界 ≠ 部署边界 |
 
 跨边界默认**契约复用**；升实现复用需三同（同变化轴、同所有权、同生命周期）齐；状态共享仅单源且经契约。解耦优先于复用；事实单源 ≠ 共享实现。

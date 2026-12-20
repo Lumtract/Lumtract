@@ -129,7 +129,9 @@ for (const [label, T] of [['夜', DARK], ['昼', LIGHT]]) {
 }
 
 // 三 · 时间窗口
-check('时间窗口', 'dur-press', num(ROOT['--dur-press']), 100, '>', 'P-004', 'ms', 'diamond');
+// [ENG: P-004] 响应上限 ≤100ms 是首次可感反馈的存在性阈值；
+// --dur-press 120ms 只是按下过渡工程参考（不声称 >100ms 下限，ADR-0009）。
+check('时间窗口', 'dur-press 上限', num(ROOT['--dur-press']), 200, '<=', 'ENG', 'ms', 'clay');
 check('时间窗口', 'dur-state 下限', num(ROOT['--dur-state']), 200, '>=', 'P-005', 'ms', 'diamond');
 check('时间窗口', 'dur-state 上限', num(ROOT['--dur-state']), 350, '<=', 'P-005', 'ms', 'diamond');
 check('时间窗口', 'wave-dur', num(ROOT['--wave-dur']), 600, '<=', 'P-006', 'ms', 'diamond');
@@ -297,24 +299,30 @@ if (derivIndex) {
     check('推导资产', `${entry.id} 必备字段`, missing.length === 0 ? 1 : 0, 1, '>=', '快照', '', 'diamond');
 
     // 输入版本元组 == 当前 archive.md 绑定声明 + tokens.ts 卷头（硬）
-    for (const [k, v] of Object.entries(bound)) {
-      check('推导资产', `${entry.id} 绑定 ${k}`, v && snap.inputs?.[k] === v ? 1 : 0, 1, '>=', '版本绑定', '', 'diamond');
+    // 只对 active 快照强制：superseded/stale 是历史判例，输入版本与哈希按设计停留在旧值。
+    const isActive = entry.status === 'active';
+    if (isActive) {
+      for (const [k, v] of Object.entries(bound)) {
+        check('推导资产', `${entry.id} 绑定 ${k}`, v && snap.inputs?.[k] === v ? 1 : 0, 1, '>=', '版本绑定', '', 'diamond');
+      }
     }
     const idxInputsOk =
       !entry.inputs || Object.entries(entry.inputs).every(([k, v]) => snap.inputs?.[k] === v);
     check('推导资产', `${entry.id} INDEX inputs 一致`, idxInputsOk ? 1 : 0, 1, '>=', 'INDEX', '', 'diamond');
 
-    // 输入哈希漂移检测（软警告：文档演进后应标 stale 或出新快照）
-    const hashes = snap.inputs?.sources_sha256 ?? {};
-    const keys = Object.keys(hashes);
-    check('推导资产', `${entry.id} 含输入哈希`, keys.length > 0 ? 1 : 0, 1, '>=', 'sources_sha256', '', 'diamond');
-    let hit = 0;
-    for (const rel of keys) {
-      try {
-        if (sha256File(join(REPO, rel)) === hashes[rel]) hit++;
-      } catch {}
+    // 输入哈希漂移检测（只查 active；历史快照不因文档演进反复告警）
+    if (isActive) {
+      const hashes = snap.inputs?.sources_sha256 ?? {};
+      const keys = Object.keys(hashes);
+      check('推导资产', `${entry.id} 含输入哈希`, keys.length > 0 ? 1 : 0, 1, '>=', 'sources_sha256', '', 'diamond');
+      let hit = 0;
+      for (const rel of keys) {
+        try {
+          if (sha256File(join(REPO, rel)) === hashes[rel]) hit++;
+        } catch {}
+      }
+      check('推导资产', `${entry.id} 输入哈希一致`, hit, keys.length, '>=', '漂移检测', '', 'clay');
     }
-    check('推导资产', `${entry.id} 输入哈希一致`, hit, keys.length, '>=', '漂移检测', '', 'clay');
 
     // DTCG 令牌：$extensions 完整、引用的约束 ID 挂得住
     let leaf = 0,
@@ -398,7 +406,7 @@ const NAME = { diamond: '钻石', steel: '钢铁', clay: '工程阈值' };
 
 const groups = [...new Set(results.map((r) => r.group))];
 
-console.log('\n' + C.b + 'Lumtract · 约束校验' + C.x + C.d + '  v10.4.0' + C.x + '\n');
+console.log('\n' + C.b + 'Lumtract · 约束校验' + C.x + C.d + '  v10.7.0' + C.x + '\n');
 console.log(C.d + '  ◆ 钻石/钢铁 = 不可妥协，失败即阻断' + C.x);
 console.log(C.d + '  ○ 工程阈值 = 可随上下文调整，失败仅警告' + C.x + '\n');
 

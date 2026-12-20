@@ -68,7 +68,7 @@ type Story = StoryObj<EdgeVeilTableProps<Row>>;
 const rows: Row[] = [
   { id: '1', name: 'P-001', role: '韦伯阈值', status: '钻石', latency: '1–2%' },
   { id: '2', name: 'P-002', role: '对比敏感度函数', status: '钻石', latency: '3–5 cpd' },
-  { id: '3', name: 'P-004', role: '因果感知下限', status: '钻石', latency: '100ms' },
+  { id: '3', name: 'P-004', role: '响应延迟上限', status: '陶土 [ENG]', latency: '≤100ms' },
   { id: '4', name: 'P-010', role: '热区尺寸', status: '钻石', latency: '44px' },
   { id: '5', name: 'P-014', role: '闭合性', status: '钻石', latency: '—' },
   { id: '6', name: 'D-001', role: 'sRGB 色域', status: '钢铁', latency: '安全交集' },

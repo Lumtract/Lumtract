@@ -90,7 +90,7 @@ export function LumtactRipple({
       );
       if (far <= 0) return;
 
-      // 起始半径下限 [PHYS: P-004] —— 保证 100ms 时已可见
+      // 起始半径下限 [ENG: P-004] —— 保证 100ms 响应窗内已可见（工程阈值）
       const minR = opts.minRadiusOverride ?? readNum('--wave-min-r', wave.minRadius.value);
       const startScale = Math.min(1, minR / far);
 

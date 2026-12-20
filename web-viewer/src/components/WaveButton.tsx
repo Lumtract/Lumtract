@@ -36,12 +36,25 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
       busy = false,
       fullWidth = false,
       className = '',
+      onClick,
       onKeyDown,
       ...rest
     },
     ref,
   ) {
     const btnRef = useRef<HTMLButtonElement | null>(null);
+
+    const handleClick = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (busy) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        onClick?.(e);
+      },
+      [busy, onClick],
+    );
 
     const setRef = useCallback(
       (node: HTMLButtonElement | null) => {
@@ -56,6 +69,12 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLButtonElement>) => {
         if (e.key === 'Enter' || e.key === ' ') {
+          if (busy) {
+            // busy 防重入（IX-06）：键盘也不得重复触发已提交的动作
+            e.preventDefault();
+            onKeyDown?.(e);
+            return;
+          }
           const node = btnRef.current;
           if (node) {
             const r = node.getBoundingClientRect();
@@ -70,7 +89,7 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
         }
         onKeyDown?.(e);
       },
-      [onKeyDown],
+      [busy, onKeyDown],
     );
 
     return (
@@ -93,7 +112,10 @@ export const WaveButton = forwardRef<HTMLButtonElement, WaveButtonProps>(
             .filter(Boolean)
             .join(' ')}
           data-tier={tier}
+          data-busy={busy || undefined}
           aria-busy={busy || undefined}
+          aria-disabled={busy || undefined}
+          onClick={handleClick}
           onKeyDown={handleKeyDown}
           {...rest}
         >

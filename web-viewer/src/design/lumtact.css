@@ -183,6 +183,8 @@
   outline-offset: 2px;
 }
 .lumtact-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lumtact-btn.is-busy { cursor: progress; }
+.lumtact-btn.is-busy:focus-visible { outline-color: var(--brand, #2b8cbe); }
 
 /* T2 降级：不出波，但触碰必须有回应 [公理二]
    光可以熄，回应不能没有。

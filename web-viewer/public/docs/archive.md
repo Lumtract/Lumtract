@@ -4,8 +4,8 @@
 
 **绑定声明**：
 - 哲学: `philosophy.md` @ v10.0.0-alpha
-- 约束库: `constraints.md` @ v10.6.0（导航分册 [constraints-navigation.md](constraints-navigation.md) @ v10.4.0）
-- 推导引擎: `derivation.md` @ v10.4.0
+- 约束库: `constraints.md` @ v10.7.0（导航分册 [constraints-navigation.md](constraints-navigation.md) @ v10.4.0）
+- 推导引擎: `derivation.md` @ v10.5.0
 
 ---
 
@@ -207,4 +207,5 @@
 | v1.0.4 | 2026-09-15 | 依 ADR-0004 复审：绑定声明对齐 v10.4.0 约束库 / v10.2.0 推导引擎（N-001/N-004 降陶土、新原语分级、平台固化机制）；实例档案设计值均不涉及 N-系列，不受影响。目的档案 [PURPOSE] 仍待真实用户访谈验证（状态不变）。 |
 | v1.0.5 | 2026-09-15 | 依 ADR-0005 / ADR-0006 复审：绑定声明对齐 v10.5.0 约束库（新增 L-004 辉光语义，派生自 C-002 + P-022）/ v10.3.0 推导引擎（软边界协商并入推翻路径 + Z 量纲）；新增导航基线 [engineering-guide/interaction/navigation-baseline.md](engineering-guide/interaction/navigation-baseline.md)（[ENG] 陶土输入材料）。实例档案设计值均不涉及 N-系列与 L-004，不受影响。目的档案 [PURPOSE] 仍待真实用户访谈验证（状态不变）。 |
 | v1.0.6 | 2026-09-15 | 依 ADR-0007 / ADR-0008 复审：绑定声明对齐 v10.6.0 约束库（L-004 适用域收窄——P-022 锚限网格对齐区域，非网格区域辉光可作地标锚定）/ v10.4.0 推导引擎（固化边界推翻并入分类判定——功能失败型固化不可由推导推翻）。实例档案设计值均不涉及 N-系列与 L-004，不受影响。目的档案 [PURPOSE] 仍待真实用户访谈验证（状态不变）。 |
+| v1.0.7 | 2026-12-20 | 依 ADR-0009 复审：绑定声明对齐 v10.7.0 约束库（P-004 重写为 ≤100ms 响应上限、[ENG] 陶土 + 上线硬门；状态转场归 P-005/P-006）/ v10.5.0 推导引擎（§3.4.2 生存权与 WCAG 合规契约双门分列）；补充交互反馈与状态、布局层级两份工程指南指针。另：§4.4 中 LumtractButton `sm` 热区不足债务已在实现层修复（统一 min-h 44px + focus-visible 外环 + reduced-motion），白皮书描述同步改为与实现一致；历史债务条目保留为履历。 |
 

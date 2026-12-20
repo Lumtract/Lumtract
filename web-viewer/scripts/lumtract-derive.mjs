@@ -7,7 +7,7 @@
  * 让「判例」永远与当版本约束库 / token 源可对账。
  *
  * 用法（根目录 npm 入口见 package.json；下方为等价直调）：
- *   node web-viewer/scripts/lumtract-derive.mjs --check [<id|路径>]           # 默认检查 INDEX 全部快照
+ *   node web-viewer/scripts/lumtract-derive.mjs --check [<id|路径>]           # 检查 active 快照是否漂移（历史快照跳过）
  *   node web-viewer/scripts/lumtract-derive.mjs --refresh <id|路径> [--force] # 重算 inputs + tokens 并写回
  *   node web-viewer/scripts/lumtract-derive.mjs --fork <id|路径> --version <x.y.z> --date <YYYY-MM-DD>
  *
@@ -251,6 +251,12 @@ async function runCheck(target) {
   }
   let bad = 0;
   for (const { id, snap } of items) {
+    // 历史快照（superseded / stale）按设计不可变，输入版本与哈希允许停留在旧值；
+    // 当前漂移只要求 active 快照与现状一致（否则版本化快照永远无法通过检查）。
+    if (snap.status !== 'active') {
+      console.log(`· ${id}  ${snap.status}（历史快照，不参与当前漂移检查）`);
+      continue;
+    }
     const diffs = diffSnapshot(snap, inputs, tokens);
     if (diffs.length === 0) {
       console.log(`✓ ${id}  与当前文档 / tokens 一致`);
@@ -348,7 +354,7 @@ function usage() {
   console.log('  npm run brief                                    # 新主题设计简报');
   console.log('  npm run taste -- list                            # 原则池一览');
   console.log('  npm run taste -- sign T-001 --by "名字"          # 人类签署 candidate → active');
-  console.log('  npm run derive:check [-- <id|路径>]              # 查漂移（不传则查 INDEX 全部）');
+  console.log('  npm run derive:check [-- <id|路径>]              # 查 active 快照漂移（历史快照跳过）');
   console.log('  npm run derive:refresh -- <id|路径> [--force]    # 重算 inputs + tokens（脚手架/未锁定快照）');
   console.log('  npm run derive:fork -- <id|路径> --version <x.y.z> --date <YYYY-MM-DD>  # 派生下一版并维护 INDEX/supersedes');
   console.log('  npm run verify                                   # 全量校验');

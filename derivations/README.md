@@ -20,7 +20,7 @@
 | 开新主题前看「设计简报」 | `npm run brief`（默认 stdout，可 `-- --out <路径>` 另存；`-- --snapshot <id>` 指定快照） |
 | 看原则池 | `npm run taste -- list` |
 | 人类签署原则（candidate → active） | `npm run taste -- sign T-001 --by "你的名字"` |
-| 查快照是否漂移 | `npm run derive:check`（全部）或 `npm run derive:check -- <id\|路径>` |
+| 查快照是否漂移 | `npm run derive:check`（检查 active；superseded/stale 跳过）或 `npm run derive:check -- <id\|路径>` |
 | 刷新快照机械部分 | `npm run derive:refresh -- <id\|路径>`（仅脚手架/无漂移快照；完整且漂移需 `--force`） |
 | 派生下一版快照 | `npm run derive:fork -- <id> --version 1.1.0 --date YYYY-MM-DD`（自动维护 INDEX / supersedes） |
 | 全量校验 | `npm run verify`（另两道关卡：`npm test`、`npm run build`） |
@@ -48,7 +48,7 @@
 
 ## 场景 3：约束或 tokens 变更后
 
-- `npm run derive:check` 会列出漂移的字段与文件，并给处理建议。
+- `npm run derive:check` 会列出漂移的字段与文件，并给处理建议；历史快照（`superseded` / `stale`）按设计不可变，不参与当前漂移检查。
 - 处理：旧快照标 `status: "stale"`（INDEX 同步），或派生新快照 `npm run derive:fork -- <id> --version <next> --date <date>`（旧快照自动标 `superseded`）。
 - `npm run verify` 的「输入哈希一致」是 clay 警告：不阻断，但必须处理。
 - 快照 `tokens` 由 `npm run derive:refresh` 从 `tokens.ts` 生成，不手改。

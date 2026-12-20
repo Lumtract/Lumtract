@@ -2,6 +2,8 @@
 > [PRINCIPLE] 本规范依据以下白皮书原则推导：
 > 1. [渲染约束 · Alpha合成的非直觉叠加](../../constraints.md#211-渲染约束)
 > 2. [第四条戒律 · 涟漪的生命](../../derivation.md#37-审计清单十一审执行协议)
+>
+> **执行基准**：状态矩阵、持久语义状态分层、悬浮四档与标签分型见 [交互反馈与状态指南](../interaction/feedback-and-states.md)（ADR-0009）。本页只保留逻辑层约束摘要。
 ---
 ## 1. 状态互斥原则
 **问题**：多状态同时激活（如 hover + focus + active）时，CSS 的 Alpha 背景会非预期叠加，产生“无因之色”。
@@ -17,6 +19,13 @@ function determineState(interactions) {
 }
 ```
 **优先级**：`focus > active > hover > default`。
+
+### 1.1 持久语义状态与瞬时意图分层
+
+`selected` / `expanded` / `error` / `busy` / `checked` 是**持久语义状态**，不是瞬时意图栈里的成员：它们通过可访问性属性表达（`aria-selected` / `aria-expanded` / `aria-invalid` / `aria-busy`），视觉上必须与瞬时态分层，不能用“再叠一层 Alpha”实现。`disabled` / `busy` 决定是否可触发，不参与 `data-state` 优先级栈。
+
+完整状态 × 通道矩阵见 [交互反馈与状态指南 §4](../interaction/feedback-and-states.md#4-ix-03-状态模型瞬时意图与持久语义分层)。
+
 ---
 ## 2. 实现约束
 | 约束 | 要求 | 破坏后果 |

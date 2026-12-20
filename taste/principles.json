@@ -27,7 +27,7 @@
     },
     {
       "id": "T-002",
-      "rule": "可见性由物理下限保证，不由缓动曲线保证：起手可见性靠起始半径下限（minRadius 等）兜底；缓动曲线属于 GENE 风格变量，不得拿来当可见性约束依据。",
+      "rule": "可见性由起手可见下限保证，不由缓动曲线保证：起手可见性靠起始半径下限（minRadius 等）兜底；缓动曲线属于 GENE 风格变量，不得拿来当可见性约束依据。",
       "trigger": "微交互 / 波纹 / 转场起手设计",
       "scope": "all-themes",
       "evidence": {
@@ -35,10 +35,10 @@
         "constraints": ["P-004", "P-002"],
         "docs": ["web-viewer/src/design/tokens.ts（AUD-003 / AUD-004 推导史）"]
       },
-      "counterexample": "若实现改为无缓动瞬显，minRadius 物理下限仍须满足 P-004，不能因「不需要缓动」而删掉。",
+      "counterexample": "若实现改为无缓动瞬显，起手可见下限仍须满足 P-004 的 ≤100ms 响应上限，不能因「不需要缓动」而删掉。",
       "status": "candidate",
       "signed_by": null,
-      "revisit_on": "P-004 / P-002 修订，或出现新的起手可见性机制时复审",
+      "revisit_on": "P-004 的一手文献复核结果落地、或出现新的起手可见性机制时复审",
       "proposed_by": "AI（2026-12-20）",
       "created_at": "2026-12-20"
     },
@@ -90,6 +90,57 @@
       "status": "candidate",
       "signed_by": null,
       "revisit_on": "P-002 修订，或出现第二份真实主题快照时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-006",
+      "rule": "hover 只是增强，不是入口：任何只在悬停时出现的信息或操作，都必须同时有键盘聚焦入口与触屏入口（可见/常驻或点击可达）；关键信息不得藏在 hover-only 浮层里。",
+      "trigger": "悬停显示操作、tooltip、popover、标签 hover 详情的交互设计",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.1.0+2026-12-20"],
+        "constraints": ["P-010", "P-021", "N-021"],
+        "docs": ["web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#5-ix-04-hover-不是唯一入口", "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#9-ix-08-悬浮详情四档"]
+      },
+      "counterexample": "纯装饰性悬停高亮（不承载任何信息或操作、不改变功能可达性）可只在 hover 下出现；一旦承载信息或操作即适用本原则。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "WCAG 1.4.13 解读变化、或 feedback-and-states.md 交互指南修订时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-007",
+      "rule": "反馈先看通道，再看动效：每个交互必须至少有一个不依赖空间动效的可感通道（文本/结构变化、明度/描边/状态层）；动效只作增强，reduced-motion 是换通道而不是关掉反馈。",
+      "trigger": "按钮、开关、标签、表单校验、加载与失败反馈设计",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.1.0+2026-12-20"],
+        "constraints": ["R-005", "P-018", "C-003", "P-019"],
+        "docs": ["web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#6-ix-05-反馈通道与降级"]
+      },
+      "counterexample": "不承载因果反馈的纯装饰性微光流转，可在 reduced-motion 下完全停止（R-005 允许关闭非必要动效）；不得借本条保留无意义动画。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "R-005 修订、或出现新的反馈通道（如 Web Haptics 普及）时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-008",
+      "rule": "层级先分组再排色：先用目的与语义做融合/排除（组间距、容器、退级、隔离），最后才用颜色；颜色不得单独承担层级或状态区分，也不得用持久辉光表达重要度。",
+      "trigger": "页面布局、信息分组、卡片/列表/标签排版、重要度表达",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.1.0+2026-12-20"],
+        "constraints": ["P-012", "P-016", "P-017", "L-001", "L-004"],
+        "docs": ["web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md"]
+      },
+      "counterexample": "纯品牌展示/艺术海报等没有任务决策的结构时可不按分组优先级；一旦用于任务界面，不得以“好看”跳过融合/排除与双重编码。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "P-012 / P-016 / L-004 或 hierarchy-and-layers.md 修订时复审",
       "proposed_by": "AI（2026-12-20）",
       "created_at": "2026-12-20"
     }

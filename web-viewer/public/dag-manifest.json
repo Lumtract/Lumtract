@@ -56,6 +56,7 @@
     ],
     "inbound_links": [
       "adrs/ADR-0002-revise-navigation-constraints.md",
+      "adrs/ADR-0009-response-transition-wcag-and-states.md",
       "constraints-navigation.md",
       "navigation.md"
     ],
@@ -97,7 +98,9 @@
     "layer": "Unknown",
     "title": "ADR-0006：新增 L-004 辉光语义约束（派生自 C-002 + P-022）",
     "outbound_links": [],
-    "inbound_links": [],
+    "inbound_links": [
+      "engineering-guide/layout/hierarchy-and-layers.md"
+    ],
     "trace_path": [
       "adrs/ADR-0006-luminous-semantics-constraint.md"
     ],
@@ -121,9 +124,31 @@
     "layer": "Unknown",
     "title": "ADR-0008：L-004 辉光语义约束适用域收窄（P-022 锚限网格对齐区域）",
     "outbound_links": [],
-    "inbound_links": [],
+    "inbound_links": [
+      "engineering-guide/layout/hierarchy-and-layers.md"
+    ],
     "trace_path": [
       "adrs/ADR-0008-luminous-constraint-scope.md"
+    ],
+    "related_nodes": [],
+    "cited_by": []
+  },
+  {
+    "path": "adrs/ADR-0009-response-transition-wcag-and-states.md",
+    "layer": "Unknown",
+    "title": "ADR-0009：交互响应与转场分栏、WCAG 合规定位与状态/层级基准",
+    "outbound_links": [
+      "engineering-guide/interaction/feedback-and-states.md",
+      "engineering-guide/layout/hierarchy-and-layers.md",
+      "adrs/ADR-0003-hardness-source-consistency.md"
+    ],
+    "inbound_links": [
+      "engineering-guide/interaction/feedback-and-states.md",
+      "engineering-guide/layout/hierarchy-and-layers.md"
+    ],
+    "trace_path": [
+      "adrs/ADR-0009-response-transition-wcag-and-states.md",
+      "engineering-guide/interaction/feedback-and-states.md"
     ],
     "related_nodes": [],
     "cited_by": []
@@ -159,6 +184,8 @@
     "inbound_links": [
       "archive.md",
       "constraints.md",
+      "engineering-guide/interaction/feedback-and-states.md",
+      "engineering-guide/layout/hierarchy-and-layers.md",
       "navigation.md",
       "whitepaper/index.md"
     ],
@@ -177,7 +204,9 @@
       "adrs/ADR-0002-revise-navigation-constraints.md"
     ],
     "inbound_links": [
+      "engineering-guide/interaction/feedback-and-states.md",
       "engineering-guide/interaction/timing-constraints.md",
+      "engineering-guide/layout/hierarchy-and-layers.md",
       "engineering-guide/layout/sizing.md",
       "engineering-guide/layout/typography-grid.md",
       "engineering-guide/logic/state-management.md",
@@ -209,6 +238,30 @@
     "cited_by": []
   },
   {
+    "path": "engineering-guide/interaction/feedback-and-states.md",
+    "layer": "Engineering",
+    "title": "交互反馈与状态指南",
+    "outbound_links": [
+      "constraints.md",
+      "constraints-navigation.md",
+      "adrs/ADR-0009-response-transition-wcag-and-states.md",
+      "engineering-guide/layout/hierarchy-and-layers.md"
+    ],
+    "inbound_links": [
+      "adrs/ADR-0009-response-transition-wcag-and-states.md",
+      "engineering-guide/interaction/timing-constraints.md",
+      "engineering-guide/layout/hierarchy-and-layers.md",
+      "engineering-guide/logic/state-management.md",
+      "implementation/components/button-usage.md",
+      "whitepaper/index.md"
+    ],
+    "trace_path": [
+      "engineering-guide/interaction/feedback-and-states.md"
+    ],
+    "related_nodes": [],
+    "cited_by": []
+  },
+  {
     "path": "engineering-guide/interaction/navigation-baseline.md",
     "layer": "Engineering",
     "title": "Lumtract 导航基线 · 外部一致性惯例清单",
@@ -227,6 +280,7 @@
     "layer": "Engineering",
     "title": "时间与动效约束",
     "outbound_links": [
+      "engineering-guide/interaction/feedback-and-states.md",
       "constraints.md",
       "philosophy.md",
       "derivation.md"
@@ -239,13 +293,41 @@
     "cited_by": []
   },
   {
+    "path": "engineering-guide/layout/hierarchy-and-layers.md",
+    "layer": "Engineering",
+    "title": "布局层级与层叠指南",
+    "outbound_links": [
+      "constraints.md",
+      "constraints-navigation.md",
+      "adrs/ADR-0006-luminous-semantics-constraint.md",
+      "adrs/ADR-0008-luminous-constraint-scope.md",
+      "adrs/ADR-0009-response-transition-wcag-and-states.md",
+      "engineering-guide/interaction/feedback-and-states.md",
+      "engineering-guide/layout/sizing.md",
+      "engineering-guide/layout/typography-grid.md"
+    ],
+    "inbound_links": [
+      "adrs/ADR-0009-response-transition-wcag-and-states.md",
+      "engineering-guide/interaction/feedback-and-states.md",
+      "engineering-guide/layout/sizing.md",
+      "whitepaper/index.md"
+    ],
+    "trace_path": [
+      "engineering-guide/layout/hierarchy-and-layers.md"
+    ],
+    "related_nodes": [],
+    "cited_by": []
+  },
+  {
     "path": "engineering-guide/layout/sizing.md",
     "layer": "Engineering",
     "title": "布局与尺寸规范",
     "outbound_links": [
-      "constraints.md"
+      "constraints.md",
+      "engineering-guide/layout/hierarchy-and-layers.md"
     ],
     "inbound_links": [
+      "engineering-guide/layout/hierarchy-and-layers.md",
       "engineering-guide/logic/state-management.md",
       "implementation/components/button-usage.md"
     ],
@@ -262,7 +344,9 @@
     "outbound_links": [
       "constraints.md"
     ],
-    "inbound_links": [],
+    "inbound_links": [
+      "engineering-guide/layout/hierarchy-and-layers.md"
+    ],
     "trace_path": [
       "engineering-guide/layout/typography-grid.md"
     ],
@@ -276,6 +360,7 @@
     "outbound_links": [
       "constraints.md",
       "derivation.md",
+      "engineering-guide/interaction/feedback-and-states.md",
       "engineering-guide/layout/sizing.md"
     ],
     "inbound_links": [
@@ -308,6 +393,7 @@
     "layer": "Implementation",
     "title": "Button 组件使用指南",
     "outbound_links": [
+      "engineering-guide/interaction/feedback-and-states.md",
       "engineering-guide/layout/sizing.md",
       "engineering-guide/tokens/color-gene.md",
       "engineering-guide/logic/state-management.md"
@@ -315,7 +401,7 @@
     "inbound_links": [],
     "trace_path": [
       "implementation/components/button-usage.md",
-      "engineering-guide/layout/sizing.md"
+      "engineering-guide/interaction/feedback-and-states.md"
     ],
     "related_nodes": [],
     "cited_by": []
@@ -393,7 +479,9 @@
       "philosophy.md",
       "constraints.md",
       "constraints-navigation.md",
-      "derivation.md"
+      "derivation.md",
+      "engineering-guide/interaction/feedback-and-states.md",
+      "engineering-guide/layout/hierarchy-and-layers.md"
     ],
     "inbound_links": [],
     "trace_path": [
