@@ -1,7 +1,7 @@
 # Lumtract 项目实例档案 v1.0.1
 
 > **性质**：应用记录。本文档是"水之波光"推导内核在 Lumtract 项目中的具体应用实例。
-> **完整档案**：参见 [`docs/archive.md`](docs/archive.md)（包含完整推导链与所有审计记录）
+> **完整档案**：参见 [`docs/archive.md`](../archive.md)（包含完整推导链与所有审计记录）
 
 ---
 
@@ -19,10 +19,10 @@ Lumtract 是一个基于 Rust + Next.js 的 DAG（有向无环图）可视化平
 
 | 内核文档 | 版本 | 说明 |
 |---|---|---|
-| [哲学](docs/philosophy.md) | v10.0.0-alpha | 公理系统，不可变 |
-| [约束库](docs/constraints.md) | v10.6.0 | 硬边界知识库（导航分册 [constraints-navigation.md](docs/constraints-navigation.md) @ v10.4.0） |
-| [推导引擎](docs/derivation.md) | v10.4.0 | 推导协议与方法论 |
-| [实例档案](docs/archive.md) | v1.0.1 | Lumtract 完整推导链 |
+| [哲学](../philosophy.md) | v10.0.0-alpha | 公理系统，不可变 |
+| [约束库](../constraints.md) | v10.6.0 | 硬边界知识库（导航分册 [constraints-navigation.md](../constraints-navigation.md) @ v10.4.0） |
+| [推导引擎](../derivation.md) | v10.4.0 | 推导协议与方法论 |
+| [实例档案](../archive.md) | v1.0.1 | Lumtract 完整推导链 |
 
 ---
 
@@ -41,20 +41,20 @@ Lumtract 是一个基于 Rust + Next.js 的 DAG（有向无环图）可视化平
 | P-020 工作记忆 | 中 | 依赖空间记忆 > 数字记忆 |
 | R-003 能耗 | 中 | 闲置时停止动画，交互时流畅 |
 
-**完整目的档案**：参见 [docs/archive.md#40-项目目的档案](docs/archive.md)
+**完整目的档案**：参见 [docs/archive.md#40-项目目的档案](../archive.md)
 
 ---
 
 ## 核心设计值摘要
 
-以下为 Lumtract v1.0 的关键设计值及其来源标注摘要。**完整推导链**（含硬边界排除、可行空间分析、帕累托最优记录）参见 [docs/archive.md#41-关键推导链记录](docs/archive.md)。
+以下为 Lumtract v1.0 的关键设计值及其来源标注摘要。**完整推导链**（含硬边界排除、可行空间分析、帕累托最优记录）参见 [docs/archive.md#41-关键推导链记录](../archive.md)。
 
 | 设计值 | 值 | 来源标注摘要 | 完整记录 |
 |---|---|---|---|
-| **背景色** | `#0f172a` (Slate 900) | [PHYS:D-004/P-001/D-006] [PURPOSE] [GENE] | [archive.md#411](docs/archive.md#411-背景色0f172a-slate-900) |
-| **主强调色** | `#3b82f6` (Blue 500) | [PHYS:P-003] [GENE] [PURPOSE] | [archive.md#412](docs/archive.md#412-主强调色3b82f6-blue-500) |
-| **节点圆角** | `12px` | [PHYS:P-002] [ENG] [GENE] [PURPOSE] | [archive.md#413](docs/archive.md#413-节点圆角12px) |
-| **热区尺寸** | `≥ 44px` | [PHYS:P-010] | [archive.md#42-冲突裁决记录](docs/archive.md#42-冲突裁决记录) |
+| **背景色** | `#0f172a` (Slate 900) | [PHYS:D-004/P-001/D-006] [PURPOSE] [GENE] | [archive.md#411](../archive.md#411-背景色0f172a-slate-900) |
+| **主强调色** | `#3b82f6` (Blue 500) | [PHYS:P-003] [GENE] [PURPOSE] | [archive.md#412](../archive.md#412-主强调色3b82f6-blue-500) |
+| **节点圆角** | `12px` | [PHYS:P-002] [ENG] [GENE] [PURPOSE] | [archive.md#413](../archive.md#413-节点圆角12px) |
+| **热区尺寸** | `≥ 44px` | [PHYS:P-010] | [archive.md#42-冲突裁决记录](../archive.md#42-冲突裁决记录) |
 
 ---
 
@@ -62,14 +62,14 @@ Lumtract 是一个基于 Rust + Next.js 的 DAG（有向无环图）可视化平
 
 | 冲突 | 裁决 | 负债追踪 | 完整记录 |
 |---|---|---|---|
-| 小屏幕热区 vs 图谱全览 | 生存权胜出，热区保持 44px | TODO: 手势缩放 | [archive.md#冲突-a](docs/archive.md#冲突-a小屏幕热区-vs-图谱全览) |
-| 品牌暗色 vs 日光场景浅色 | 暗色为默认，主题切换为未来方向 | TODO: 运行时主题切换 | [archive.md#冲突-b](docs/archive.md#冲突-b品牌暗色-vs-日光场景浅色) |
+| 小屏幕热区 vs 图谱全览 | 生存权胜出，热区保持 44px | TODO: 手势缩放 | [archive.md#冲突-a](../archive.md#冲突-a小屏幕热区-vs-图谱全览) |
+| 品牌暗色 vs 日光场景浅色 | 暗色为默认，主题切换为未来方向 | TODO: 运行时主题切换 | [archive.md#冲突-b](../archive.md#冲突-b品牌暗色-vs-日光场景浅色) |
 
 ---
 
 ## 组件库
 
-Lumtract 的组件基于上述设计令牌构建。交互状态（hover、focus、active）遵循 [推导引擎 § 反馈权](docs/derivation.md#342-冲突裁决顺位) 协议。
+Lumtract 的组件基于上述设计令牌构建。交互状态（hover、focus、active）遵循 [推导引擎 § 反馈权](../derivation.md#342-冲突裁决顺位) 协议。
 
 ### LumtractButton
 
