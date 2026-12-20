@@ -15,7 +15,8 @@
  * 正式的、进 CI 的校验请用 vitest（npm test）。
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -237,6 +238,154 @@ for (const [id, r] of rowById) {
   if (!isDiamond) continue;
   const ok = /派生自|新原语:\s*认知架构/.test(r[2]) ? 1 : 0;
   check('导航·来源类型', `${id} 钻石锚定一致`, ok, 1, '>=', 'N-系列', '', 'diamond');
+}
+
+/* ── 十 · 推导资产（判例快照 + 品味原则）─────────────────
+ *
+ * 判例快照只作参照，不做约束源。
+ * 本组校验：结构可解析、引用挂得住、输入版本与现约束一致；
+ * 输入文件哈希漂移只警告（clay）—— 那是文档演进的正常信号，
+ * 应去把旧快照标 stale 或出新快照，而不是阻断设计。
+ */
+const REPO = join(__dirname, '..', '..');
+const sha256File = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+const snaps = new Map();
+
+let derivIndex = null;
+try {
+  derivIndex = JSON.parse(readFileSync(join(REPO, 'derivations', 'INDEX.json'), 'utf-8'));
+} catch {}
+check('推导资产', 'INDEX.json 可解析', derivIndex ? 1 : 0, 1, '>=', 'derivations/INDEX.json', '', 'diamond');
+
+if (derivIndex) {
+  check('推导资产', 'INDEX schema', derivIndex.schema === 'lumtract.derivation-index/1' ? 1 : 0, 1, '>=', 'schema', '', 'diamond');
+  const list = Array.isArray(derivIndex.snapshots) ? derivIndex.snapshots : [];
+  check('推导资产', '至少 1 份快照', list.length >= 1 ? 1 : 0, 1, '>=', 'INDEX', '', 'diamond');
+
+  const archiveDoc = readFileSync(join(DOCS, 'archive.md'), 'utf-8');
+  const tokSrc = readFileSync(join(__dirname, '..', 'src', 'design', 'tokens.ts'), 'utf-8');
+  const gv = (re, s = archiveDoc) => (s.match(re) || [])[1];
+  const bound = {
+    philosophy: gv(/哲学:\s*`philosophy\.md`\s*@\s*v([^\s（(]+)/),
+    constraints: gv(/约束库:\s*`constraints\.md`\s*@\s*v([\d.]+)/),
+    constraints_navigation: gv(/\[constraints-navigation\.md\]\(constraints-navigation\.md\)\s*@\s*v([\d.]+)/),
+    derivation: gv(/推导引擎:\s*`derivation\.md`\s*@\s*v([\d.]+)/),
+    tokens: gv(/^\s*\*\s*v([0-9][\w.-]*)\s*$/m, tokSrc),
+  };
+  const REQ = ['id', 'theme', 'version', 'derived_at', 'status', 'inputs', 'purpose', 'decisions', 'tokens'];
+
+  for (const entry of list) {
+    let snap = null;
+    try {
+      snap = JSON.parse(readFileSync(join(REPO, entry.path), 'utf-8'));
+    } catch {}
+    check('推导资产', `${entry.id} 可读`, snap ? 1 : 0, 1, '>=', '快照文件', '', 'diamond');
+    if (!snap) continue;
+    snaps.set(snap.id, snap);
+
+    check('推导资产', `${entry.id} schema`, snap.schema === 'lumtract.derivation-snapshot/1' ? 1 : 0, 1, '>=', 'schema', '', 'diamond');
+    const same =
+      snap.id === entry.id &&
+      snap.version === entry.version &&
+      snap.derived_at === entry.derived_at &&
+      snap.status === entry.status &&
+      entry.path === `derivations/${entry.id}.json`;
+    check('推导资产', `${entry.id} 与 INDEX 一致`, same ? 1 : 0, 1, '>=', 'INDEX', '', 'diamond');
+    check('推导资产', `${entry.id} semver`, /^\d+\.\d+\.\d+$/.test(entry.version ?? '') ? 1 : 0, 1, '>=', 'version', '', 'diamond');
+    check('推导资产', `${entry.id} 推导日期`, /^\d{4}-\d{2}-\d{2}$/.test(entry.derived_at ?? '') ? 1 : 0, 1, '>=', 'derived_at', '', 'diamond');
+    const missing = REQ.filter((k) => !(k in snap));
+    check('推导资产', `${entry.id} 必备字段`, missing.length === 0 ? 1 : 0, 1, '>=', '快照', '', 'diamond');
+
+    // 输入版本元组 == 当前 archive.md 绑定声明 + tokens.ts 卷头（硬）
+    for (const [k, v] of Object.entries(bound)) {
+      check('推导资产', `${entry.id} 绑定 ${k}`, v && snap.inputs?.[k] === v ? 1 : 0, 1, '>=', '版本绑定', '', 'diamond');
+    }
+    const idxInputsOk =
+      !entry.inputs || Object.entries(entry.inputs).every(([k, v]) => snap.inputs?.[k] === v);
+    check('推导资产', `${entry.id} INDEX inputs 一致`, idxInputsOk ? 1 : 0, 1, '>=', 'INDEX', '', 'diamond');
+
+    // 输入哈希漂移检测（软警告：文档演进后应标 stale 或出新快照）
+    const hashes = snap.inputs?.sources_sha256 ?? {};
+    const keys = Object.keys(hashes);
+    check('推导资产', `${entry.id} 含输入哈希`, keys.length > 0 ? 1 : 0, 1, '>=', 'sources_sha256', '', 'diamond');
+    let hit = 0;
+    for (const rel of keys) {
+      try {
+        if (sha256File(join(REPO, rel)) === hashes[rel]) hit++;
+      } catch {}
+    }
+    check('推导资产', `${entry.id} 输入哈希一致`, hit, keys.length, '>=', '漂移检测', '', 'clay');
+
+    // DTCG 令牌：$extensions 完整、引用的约束 ID 挂得住
+    let leaf = 0,
+      badExt = 0,
+      badRef = 0;
+    const walk = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if ('$value' in node) {
+        leaf++;
+        const ext = node.$extensions?.['com.lumtract.derivation'];
+        if (
+          !ext ||
+          !Array.isArray(ext.source) ||
+          ext.source.length === 0 ||
+          !Array.isArray(ext.constraints) ||
+          !['diamond', 'steel', 'clay'].includes(ext.hardness)
+        ) {
+          badExt++;
+          return;
+        }
+        for (const c of ext.constraints) if (!knownIds.has(c)) badRef++;
+        return;
+      }
+      for (const k of Object.keys(node)) if (!k.startsWith('$')) walk(node[k]);
+    };
+    walk(snap.tokens ?? {});
+    check('推导资产', `${entry.id} 令牌数量`, leaf > 0 ? 1 : 0, 1, '>=', 'DTCG', '', 'diamond');
+    check('推导资产', `${entry.id} 令牌 $extensions 完整`, badExt, 0, '<=', 'DTCG', '', 'diamond');
+    check('推导资产', `${entry.id} 令牌约束可挂靠`, badRef, 0, '<=', '约束 ID', '', 'diamond');
+
+    // QOC 决策完整（有备选、有选中、有来源）
+    const ds = Array.isArray(snap.decisions) ? snap.decisions : [];
+    const qocOk =
+      ds.length > 0 &&
+      ds.every((d) => d.id && d.question && d.chosen && Array.isArray(d.options) && d.options.length > 0 && d.source);
+    check('推导资产', `${entry.id} 决策 QOC 完整`, qocOk ? 1 : 0, 1, '>=', 'QOC', '', 'diamond');
+  }
+}
+
+// 品味原则（candidate → active 的闸门：证据可回溯、反例/复审条件齐、active 须人类签署）
+let taste = null;
+try {
+  taste = JSON.parse(readFileSync(join(REPO, 'taste', 'principles.json'), 'utf-8'));
+} catch {}
+check('品味原则', 'principles.json 可解析', taste ? 1 : 0, 1, '>=', 'taste/principles.json', '', 'diamond');
+
+if (taste) {
+  check('品味原则', 'schema', taste.schema === 'lumtract.taste-principles/1' ? 1 : 0, 1, '>=', 'schema', '', 'diamond');
+  const ps = Array.isArray(taste.principles) ? taste.principles : [];
+  check('品味原则', '至少 1 条候选', ps.length >= 1 ? 1 : 0, 1, '>=', 'principles', '', 'diamond');
+  const seen = new Set();
+  for (const p of ps) {
+    const idOk = /^T-\d{3}$/.test(p.id ?? '') && !seen.has(p.id);
+    check('品味原则', `${p.id} 编号合法且唯一`, idOk ? 1 : 0, 1, '>=', 'id', '', 'diamond');
+    seen.add(p.id);
+
+    const evSnaps = p.evidence?.snapshots ?? [];
+    const evCons = p.evidence?.constraints ?? [];
+    const evOk =
+      Array.isArray(evSnaps) &&
+      evSnaps.length > 0 &&
+      evSnaps.every((s) => snaps.has(s)) &&
+      Array.isArray(evCons) &&
+      evCons.every((c) => knownIds.has(c));
+    check('品味原则', `${p.id} 证据可回溯`, evOk ? 1 : 0, 1, '>=', 'evidence', '', 'diamond');
+    check('品味原则', `${p.id} 含反例与复审条件`, p.counterexample && p.revisit_on ? 1 : 0, 1, '>=', '闸门', '', 'diamond');
+    check('品味原则', `${p.id} 状态合法`, ['candidate', 'active', 'retired'].includes(p.status) ? 1 : 0, 1, '>=', 'status', '', 'diamond');
+    if (p.status === 'active') {
+      check('品味原则', `${p.id} active 须人类签署`, p.signed_by ? 1 : 0, 1, '>=', '签署门', '', 'diamond');
+    }
+  }
 }
 
 /* ── 输出 ────────────────────────────────────────────── */

@@ -1,0 +1,97 @@
+{
+  "schema": "lumtract.taste-principles/1",
+  "updated_at": "2026-12-20",
+  "policy": {
+    "nature": "裁判要旨（taste），不是约束（法条）。约束库仍是唯一事实源；品味原则只用于新主题的检索/参照，不得覆盖约束。",
+    "promotion_gate": "candidate → active 需同时满足：① 有钻石/钢铁约束依据，或在 ≥2 份真实主题快照中成立；② 至少经历一次外部证伪/反例检验（写在 counterexample 或修订记录中）；③ 人类签署（signed_by 非空）。AI 只有提议权。",
+    "retire_rule": "失效原则不改删原文：status 改 retired，并在 revisit_on 写明原因；新版本原则另起 id。",
+    "counterexample_rule": "每条原则必须写清不适用/反例条件，防止被当万能真理误用。"
+  },
+  "principles": [
+    {
+      "id": "T-001",
+      "rule": "生存权优先于识读权：当热区（生理边界）与内容密度/全览冲突时，不缩小热区；用视觉或交互降级（半透明描边扩大感知区域、手势缩放）补偿。",
+      "trigger": "小屏 / 触控 / 热区与内容密度冲突",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.0.0+2026-12-20"],
+        "constraints": ["P-010"],
+        "docs": ["web-viewer/public/docs/archive.md#42-冲突裁决记录"]
+      },
+      "counterexample": "纯键盘 / 无触摸输入设备不适用 P-010 时，可豁免；不得以「视觉更整齐」为由变相缩小热区。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "P-010 数值修订、或出现无触控的主目标设备时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-002",
+      "rule": "可见性由物理下限保证，不由缓动曲线保证：起手可见性靠起始半径下限（minRadius 等）兜底；缓动曲线属于 GENE 风格变量，不得拿来当可见性约束依据。",
+      "trigger": "微交互 / 波纹 / 转场起手设计",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.0.0+2026-12-20"],
+        "constraints": ["P-004", "P-002"],
+        "docs": ["web-viewer/src/design/tokens.ts（AUD-003 / AUD-004 推导史）"]
+      },
+      "counterexample": "若实现改为无缓动瞬显，minRadius 物理下限仍须满足 P-004，不能因「不需要缓动」而删掉。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "P-004 / P-002 修订，或出现新的起手可见性机制时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-003",
+      "rule": "暗色是场景解，不是方法本质：默认基调必须声明环境假设（如暗室监控），并保留浅色/主题切换的演进义务；不得以「暗色更高级」作论据。",
+      "trigger": "主题基调 / 明暗选择",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.0.0+2026-12-20"],
+        "constraints": ["D-004", "D-006"],
+        "docs": ["web-viewer/public/docs/archive.md#42-冲突裁决记录", "web-viewer/public/docs/whitepaper/index.md"]
+      },
+      "counterexample": "纯日光场景产品应默认浅色，硬套暗色即违反本原则。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "目的档案更新（真实用户访谈）或目标场景变化时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-004",
+      "rule": "层级区分的变量优先级：位置 > 面积/字号 > 字重 > 对比度 > 间距 > 颜色；颜色最弱，且必须辅以至少一个其他变量（双重编码）。",
+      "trigger": "信息层级 / 排版系统设计",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.0.0+2026-12-20"],
+        "constraints": ["P-001", "P-012", "P-013", "L-001"],
+        "docs": ["web-viewer/public/docs/engineering-guide/layout/typography-grid.md"]
+      },
+      "counterexample": "颜色可作为语义信号层（状态/告警），但仍需双重编码；不得只用颜色表达层级差。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "排版指南或 P-001 修订时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-005",
+      "rule": "圆角、有机形态等美学选择是 GENE + PURPOSE 的具体解，不写成物理约束；跨主题复用时必须显式重新选择，不能以「上一个主题这样」直接继承。",
+      "trigger": "形态 / 圆角 / 曲线等风格决策",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": ["lumtract@1.0.0+2026-12-20"],
+        "constraints": ["P-002"],
+        "docs": ["web-viewer/public/docs/archive.md#413-节点圆角12px", "web-viewer/public/docs/whitepaper/index.md"]
+      },
+      "counterexample": "P-002 要求降低空间高频噪声的部分仍需以其他手段满足，不能因「圆角是美学」而放弃约束目标。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "P-002 修订，或出现第二份真实主题快照时复审",
+      "proposed_by": "AI（2026-12-20）",
+      "created_at": "2026-12-20"
+    }
+  ]
+}
