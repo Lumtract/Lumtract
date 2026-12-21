@@ -99,7 +99,8 @@
     "title": "ADR-0006：新增 L-004 辉光语义约束（派生自 C-002 + P-022）",
     "outbound_links": [],
     "inbound_links": [
-      "engineering-guide/layout/hierarchy-and-layers.md"
+      "engineering-guide/layout/hierarchy-and-layers.md",
+      "engineering-guide/tokens/conversation-workbench-semantics.md"
     ],
     "trace_path": [
       "adrs/ADR-0006-luminous-semantics-constraint.md"
@@ -211,6 +212,7 @@
       "engineering-guide/layout/typography-grid.md",
       "engineering-guide/logic/state-management.md",
       "engineering-guide/tokens/color-gene.md",
+      "engineering-guide/tokens/conversation-workbench-semantics.md",
       "navigation.md",
       "whitepaper/index.md"
     ],
@@ -252,6 +254,7 @@
       "engineering-guide/interaction/timing-constraints.md",
       "engineering-guide/layout/hierarchy-and-layers.md",
       "engineering-guide/logic/state-management.md",
+      "engineering-guide/tokens/conversation-workbench-semantics.md",
       "implementation/components/button-usage.md",
       "whitepaper/index.md"
     ],
@@ -384,6 +387,22 @@
     ],
     "trace_path": [
       "engineering-guide/tokens/color-gene.md"
+    ],
+    "related_nodes": [],
+    "cited_by": []
+  },
+  {
+    "path": "engineering-guide/tokens/conversation-workbench-semantics.md",
+    "layer": "Engineering",
+    "title": "对话工作台语义层（Link / Tag / Hashtag / Code / Highlight / Status）",
+    "outbound_links": [
+      "engineering-guide/interaction/feedback-and-states.md",
+      "constraints.md",
+      "adrs/ADR-0006-luminous-semantics-constraint.md"
+    ],
+    "inbound_links": [],
+    "trace_path": [
+      "engineering-guide/tokens/conversation-workbench-semantics.md"
     ],
     "related_nodes": [],
     "cited_by": []

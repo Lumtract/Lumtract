@@ -216,6 +216,7 @@ Lumtract 本身就是一个知识图谱浏览器。`web-viewer/public/docs/` 目
 | `adrs/`                                    | 架构决策记录 ADR-0000\~0009（管辖边界 / 修订 / 分级 / 固化 / 推翻路径 / 辉光语义 / 响应与状态体系） | 决策记录 |
 | `engineering-guide/`                       | 工程指引（导航基线、时间令牌、状态逻辑等，\[ENG] 陶土输入材料）                                | 指引   |
 | ↳ 交互与布局唯一基准                               | [feedback-and-states.md](web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md)（状态矩阵 / 悬浮四档 / 标签分型）· [hierarchy-and-layers.md](web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md)（融合 / 排除 / 渐进披露 / 层叠） | 指引   |
+| ↳ 对话工作台语义层                                | [conversation-workbench-semantics.md](web-viewer/public/docs/engineering-guide/tokens/conversation-workbench-semantics.md)（link / tag / hashtag / code / highlight / status 角色、对比度实测、Cellrix 迁移对照；candidate，不改 Cellrix） | 指引   |
 | `research-notes-navigation-constraints.md` | N - 系列证据登记与覆盖矩阵                                          | 证据   |
 
 这些文档可通过 [http://localhost:3000](http://localhost:3000) 直接阅读，文档内部的 Markdown 链接会在应用内平滑导航，无需刷新页面。
@@ -288,6 +289,7 @@ Lumtract 本身就是一个知识图谱浏览器。`web-viewer/public/docs/` 目
 | `useTier.ts`                        | 降级档位探测（帧率、reduced-motion、pointer）                           |
 | `lumtact-tokens.css`                | **令牌单一事实源**                                                 |
 | `tokens.ts`（`src/design/tokens.ts`） | 令牌类型与默认值 —— 每个值带 `source / constraints / why / hardness` 标注 |
+| `--wb-*` workbench 语义角色 | `lumtact-tokens.css` + `tokens.ts#workbench`：对话工作台 link / tag / hashtag / code / highlight / status / ink / surface；契约见 [对话工作台语义层](web-viewer/public/docs/engineering-guide/tokens/conversation-workbench-semantics.md) |
 | `contrast.ts` / `css-scan.ts`       | 颜色与 CSS 结构化解析工具                                             |
 
 ### IP 规则：果，从因的那个位置长出

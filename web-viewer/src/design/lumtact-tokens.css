@@ -142,6 +142,78 @@
      改用独立 --demo-hit。
   */
   --hit-min: 44px;
+
+  /* ── 对话工作台语义层（Workbench roles）─────────────────
+     [ENG] 只把既有中性/品牌/语义色相映射成可判定角色；不新增色相。
+     [L-002] 色相由内容语义决定；[L-003]/[R-001] 状态互斥，不叠多层 alpha。
+     实测对比、用法边界与 Cellrix 迁移表见：
+     docs/engineering-guide/tokens/conversation-workbench-semantics.md
+     —— 宽度与布局尺寸属 feature-local，未提升为全局 token；D-003 冲突另记。
+  */
+  --wb-surface-canvas:         var(--bg-base);
+  --wb-surface-sidebar:        var(--bg-surface);
+  --wb-surface-composer:       var(--bg-elevated);
+  --wb-surface-context:        var(--bg-surface);
+  --wb-surface-overlay:        var(--bg-elevated);
+  --wb-surface-user-bubble:    #222B32;
+
+  --wb-ink-primary:            var(--text-1);
+  --wb-ink-secondary:          var(--text-2);
+  --wb-ink-tertiary:           #949494;
+  --wb-ink-caption:            var(--text-2);
+  --wb-ink-placeholder:        #8E8E8E;
+  --wb-ink-disabled:           var(--text-3);
+
+  --wb-border-hairline:        var(--line);
+  --wb-border-structural:      var(--line-strong);
+  --wb-border-user-bubble:     #37505F;
+  --wb-focus-ring:             var(--brand);
+
+  --wb-row-hover:              var(--row-hover);
+  --wb-row-active:             var(--row-sel);
+  --wb-row-selected:           var(--row-sel);
+  --wb-row-selected-indicator: var(--brand);
+  --wb-selection-bg:           #2A566B;
+  --wb-selection-fg:           #FFFFFF;
+
+  --wb-link:                   #6DB7D9;
+  --wb-link-hover:             #8CCBE6;
+
+  --wb-tag-bg:                 var(--bg-elevated);
+  --wb-tag-border:             var(--line-strong);
+  --wb-tag-fg:                 var(--text-2);
+
+  --wb-hashtag-bg:             #101010;
+  --wb-hashtag-bg-hover:       #1F1F1F;
+  --wb-hashtag-border:         #3D3D3D;
+  --wb-hashtag-fg:             #EDEDED;
+
+  --wb-code-bg:                #151515;
+  --wb-code-border:            #333333;
+  --wb-code-fg:                var(--text-1);
+
+  --wb-highlight-bg:           #2C4A57;
+  --wb-highlight-fg:           var(--text-1);
+
+  --wb-success-bg:             #17261A;
+  --wb-success-border:         #2F5A36;
+  --wb-success-fg:             var(--success-fg);
+  --wb-success-on-fill:        var(--text-1);
+
+  --wb-warn-bg:                #2A2110;
+  --wb-warn-border:            #6B4B18;
+  --wb-warn-fg:                var(--warn-fg);
+  --wb-warn-on-fill:           var(--text-1);
+
+  --wb-danger-bg:              #2C1715;
+  --wb-danger-border:          #6E2E28;
+  --wb-danger-fg:              var(--danger-fg);
+  --wb-danger-on-fill:         var(--danger-on-fill);
+
+  --wb-running-bg:             #13232C;
+  --wb-running-border:         #254A5C;
+  --wb-running-fg:             var(--wb-link);
+  --wb-running-on-fill:        var(--brand-fg);
 }
 
 /* ── 浅色主题 ───────────────────────────────────────────
@@ -184,6 +256,39 @@
   /* [PHYS] 白底增亮空间为 0 → 反光改为波谷折射暗 */
   --wave-refl:    #0A0A0A;
   --wave-opacity: 0.14;
+
+  /* 对话工作台语义层 · 浅色覆盖（别名型 token 随 :root 的 var() 自动翻转） */
+  --wb-surface-user-bubble: #EDF4F8;
+  --wb-border-user-bubble:  #C3DCE9;
+
+  --wb-ink-tertiary:        #666666;
+  --wb-ink-placeholder:     #6E6E6E;
+
+  --wb-selection-bg:        #CFE7F3;
+  --wb-selection-fg:        #06131A;
+
+  --wb-link:                #1D6F98;
+  --wb-link-hover:          #155878;
+
+  --wb-hashtag-bg:          #2B2B2B;
+  --wb-hashtag-bg-hover:    #1F1F1F;
+  --wb-hashtag-border:      #4A4A4A;
+  --wb-hashtag-fg:          #F5F5F5;
+
+  --wb-code-bg:             #F4F4F4;
+  --wb-code-border:         #D8D8D8;
+
+  --wb-highlight-bg:        #D8EDF6;
+
+  --wb-success-bg:          #E8F3E9;
+  --wb-success-border:      #A8CFAB;
+  --wb-warn-bg:             #FBF1DC;
+  --wb-warn-border:         #DFC17F;
+  --wb-danger-bg:           #FBE9E7;
+  --wb-danger-border:       #DDA8A2;
+
+  --wb-running-bg:          #E6F2F8;
+  --wb-running-border:      #9CC7DD;
 }
 
 /* ── 暗色主题（显式声明，覆盖 auto）───────────────────── */

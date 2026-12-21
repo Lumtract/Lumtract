@@ -19,6 +19,7 @@
 
 - 状态、反馈、悬浮四档、标签分型：先读 `web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md`。
 - 融合 / 排除 / 渐进披露 / 层叠遮挡：先读 `web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md`。
+- 对话工作台语义角色（link / tag / hashtag / inline code / code block / highlight / status / 墨色 / 表面）：先读 `web-viewer/public/docs/engineering-guide/tokens/conversation-workbench-semantics.md`；token 值在 `lumtact-tokens.css` 与 `tokens.ts#workbench`（`--wb-*`），由 `workbench-tokens.test.ts` 守卫 CSS↔TS 一致与对比度。不要用旧 `--blue` / `--selected` / `--dim` 充当角色；静态 tag 不得加 hover/手型；长度类（33/24/141/22/760/792 等）是 feature-local，不擅自升全局 token；`0.5px/1px` 线宽与 D-003 的冲突未决，不得写成已合规。
 - 口径来由：`web-viewer/public/docs/adrs/ADR-0009-response-transition-wcag-and-states.md`（P-004 为 `[ENG]` 响应上限 ≤100ms，不是 >100ms 下限；WCAG 是 `[ENG]` 合规硬门，不叫钻石）。
 
 ## 品味原则（人类闸门 · 红线）
