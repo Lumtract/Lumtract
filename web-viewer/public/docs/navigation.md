@@ -42,6 +42,8 @@
 | 卷四 | [archive.md](archive.md)               | 实例档案      | 快。每项目独立维护       |
 | 总纲 | [system-summary.md](system-summary.md) | 体系总纲      | —               |
 
+> 白皮书合订原文（历史快照，v10.0.0-alpha）：[whitepaper/water-gleam-v10.0.0-alpha.md](whitepaper/water-gleam-v10.0.0-alpha.md)。原文快照不等于现行口径；现行规则以本表四卷当前版本为准。
+
 **流向规则**
 
 

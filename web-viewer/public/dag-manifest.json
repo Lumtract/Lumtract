@@ -416,6 +416,7 @@
       "derivation.md",
       "archive.md",
       "system-summary.md",
+      "whitepaper/water-gleam-v10.0.0-alpha.md",
       "constraints-navigation.md",
       "adrs/ADR-0001-navigation-constraints.md",
       "adrs/ADR-0002-revise-navigation-constraints.md",
@@ -486,6 +487,20 @@
     "inbound_links": [],
     "trace_path": [
       "whitepaper/index.md"
+    ],
+    "related_nodes": [],
+    "cited_by": []
+  },
+  {
+    "path": "whitepaper/water-gleam-v10.0.0-alpha.md",
+    "layer": "Whitepaper",
+    "title": "水之波光 · 触境",
+    "outbound_links": [],
+    "inbound_links": [
+      "navigation.md"
+    ],
+    "trace_path": [
+      "whitepaper/water-gleam-v10.0.0-alpha.md"
     ],
     "related_nodes": [],
     "cited_by": []

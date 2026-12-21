@@ -212,12 +212,15 @@ Lumtract 本身就是一个知识图谱浏览器。`web-viewer/public/docs/` 目
 | `archive.md`                               | Lumtact 实例档案                                             | 卷四   |
 | `navigation.md`                            | 导航索引：N - 系列汇总 + 组件映射 + 负债                                | 索引   |
 | `system-summary.md`                        | 体系总纲                                                     | —    |
+| `whitepaper/water-gleam-v10.0.0-alpha.md`  | 水之波光・触境・四卷合订原文（v10.0.0-alpha 快照）                         | 白皮书  |
 | `adrs/`                                    | 架构决策记录 ADR-0000\~0009（管辖边界 / 修订 / 分级 / 固化 / 推翻路径 / 辉光语义 / 响应与状态体系） | 决策记录 |
 | `engineering-guide/`                       | 工程指引（导航基线、时间令牌、状态逻辑等，\[ENG] 陶土输入材料）                                | 指引   |
 | ↳ 交互与布局唯一基准                               | [feedback-and-states.md](web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md)（状态矩阵 / 悬浮四档 / 标签分型）· [hierarchy-and-layers.md](web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md)（融合 / 排除 / 渐进披露 / 层叠） | 指引   |
 | `research-notes-navigation-constraints.md` | N - 系列证据登记与覆盖矩阵                                          | 证据   |
 
 这些文档可通过 [http://localhost:3000](http://localhost:3000) 直接阅读，文档内部的 Markdown 链接会在应用内平滑导航，无需刷新页面。
+
+> 白皮书合订原文（v10.0.0-alpha）：[whitepaper/water-gleam-v10.0.0-alpha.md](web-viewer/public/docs/whitepaper/water-gleam-v10.0.0-alpha.md)。这是保留的历史原文快照；现行规则以 `philosophy.md` / `constraints.md` / `derivation.md` 的当前版本为准，冲突时以现行四卷为准。
 
 根目录另有**推导资产**（判例 / 品味，不是约束源）：`derivations/`（快照 + 索引）与 `taste/principles.json`（品味原则）。唯一使用指南见 [`derivations/README.md`](derivations/README.md)，Agent 约定见 [`AGENTS.md`](AGENTS.md)；开新主题前先跑 `npm run brief`。
 
