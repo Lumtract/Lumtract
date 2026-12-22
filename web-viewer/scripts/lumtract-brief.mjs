@@ -9,11 +9,21 @@
  *   npm run brief                              # 输出到 stdout
  *   npm run brief -- --out derivations/BRIEF.md
  *   npm run brief -- --snapshot <id|路径>
+ *   npm run brief -- --project "某项目" --preference "冷静、低密度"
+ *   npm run brief -- --appearance light --contrast more --text-scale 1.2 --input touch --width 390
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseCssVars } from '../src/design/color.mjs';
+import {
+  resolveDesignContext,
+  resolveTargetSize,
+  resolveConcentricRadius,
+  resolveContrastRequirement,
+  solveForeground,
+} from '../src/design/generative.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '..', '..');
@@ -68,7 +78,150 @@ function fmtValue(t) {
   return String(v);
 }
 
-function buildBrief({ snap, total }) {
+function buildContext(opts) {
+  const input = {};
+  if (opts.appearance !== undefined) input.appearance = opts.appearance;
+  if (opts.contrast !== undefined) input.contrast = opts.contrast;
+  if (opts.reducedMotion === true) input.reducedMotion = true;
+  if (opts.textScale !== undefined) input.textScale = Number(opts.textScale);
+  if (opts.input !== undefined) input.inputModality = opts.input;
+  if (opts.width !== undefined) input.availableWidth = Number(opts.width);
+  return resolveDesignContext(input);
+}
+
+function buildIntentRows({ snap, context, themeVars }) {
+  const bg = themeVars['--bg-surface'] ?? '';
+  const text1 = themeVars['--text-1'] ?? '';
+  const text2 = themeVars['--text-2'] ?? '';
+  const contrastNeed = resolveContrastRequirement('text', context);
+  const solveText = (seed) => {
+    if (!bg || !seed) {
+      return { status: 'unresolved', missing: ['主题颜色 token'] };
+    }
+    return solveForeground({ background: bg, seed, role: 'text', context });
+  };
+  const fmtColor = (seed, result) => {
+    if (result.status !== 'resolved') {
+      return `unresolved（${result.missing.join('；')}）`;
+    }
+    const seedUpper = seed.toUpperCase();
+    const moved = result.value === seedUpper ? result.value : `${seedUpper}→${result.value}`;
+    return `${moved}（${result.achieved}:1）`;
+  };
+  const first = solveText(text1);
+  const second = solveText(text2);
+  const target = resolveTargetSize(context);
+
+  const radiusMd = snap.tokens?.radius?.md?.$value?.value;
+  const childRadius =
+    typeof radiusMd === 'number'
+      ? resolveConcentricRadius(radiusMd, 1)
+      : { status: 'unresolved', missing: ['快照缺少 radius.md'] };
+
+  return [
+    {
+      id: 'I-01',
+      title: '明暗环境',
+      proposal: `${context.appearance}（${context.appearance === 'dark' ? '夜' : '昼'}）`,
+      priority: 'P1',
+      importance: 'should',
+      locked: 'no',
+      source: 'D-001 / D-004 / D-006',
+      consumer: 'DesignContextRoot → theme vars',
+    },
+    {
+      id: 'I-02',
+      title: '对比度',
+      proposal: `需 ≥ ${contrastNeed.status === 'resolved' ? contrastNeed.value : 'unresolved'}${contrastNeed.status === 'resolved' ? ':1' : ''}；text-1 ${fmtColor(text1, first)}；text-2 ${fmtColor(text2, second)}`,
+      priority: 'P0',
+      importance: 'must',
+      locked: 'yes',
+      source: 'P-001 / WCAG 2.1 / ADR-0009',
+      consumer: 'solveForeground → --text-1 / --text-2',
+    },
+    {
+      id: 'I-03',
+      title: '触控目标',
+      proposal:
+        target.status === 'resolved'
+          ? `${target.valuePx}px（P-010 边界）`
+          : `unresolved（${target.missing.join('；')}）`,
+      priority: 'P0',
+      importance: 'must',
+      locked: target.status === 'resolved' ? 'yes' : 'no',
+      source: 'P-010',
+      consumer: 'DesignContextRoot → --hit-min',
+    },
+    {
+      id: 'I-04',
+      title: '文字尺度',
+      proposal: `${context.textScale.toFixed(2)}×（根字号 / CSS 初始基准）`,
+      priority: 'P1',
+      importance: 'should',
+      locked: 'no',
+      source: 'CSS Fonts 初始字号 / 角色随上下文缩放',
+      consumer: 'DesignContextRoot → --lumtract-text-scale → 组件 CSS',
+    },
+    {
+      id: 'I-05',
+      title: '嵌套圆角',
+      proposal:
+        childRadius.status === 'resolved'
+          ? `外 ${radiusMd}px − 1px = ${childRadius.valuePx}px（同心求解）`
+          : `unresolved（${childRadius.missing.join('；')}）`,
+      priority: 'P1',
+      importance: 'should',
+      locked: 'no',
+      source: 'P-002 / 同心几何（容器圆角 − 内距）',
+      consumer: 'EdgeVeilTable → --lumtact-table-child-radius',
+    },
+    {
+      id: 'I-06',
+      title: '减少动态',
+      proposal: context.reducedMotion
+        ? '开启：波熄灭，触碰反馈由亮度通道承载'
+        : '关闭：保留动效通道（仍受 R-005 降级约束）',
+      priority: 'P0',
+      importance: 'must',
+      locked: 'yes',
+      source: 'R-005 / P-019',
+      consumer: 'lumtact.css @media + useTier',
+    },
+    {
+      id: 'I-07',
+      title: '瞬时状态',
+      proposal: 'focus > active > hover > default；disabled/busy 走语义属性',
+      priority: 'P1',
+      importance: 'should',
+      locked: 'yes',
+      source: 'L-003 / R-001',
+      consumer: 'useInteractionState → data-state',
+    },
+  ];
+}
+
+function buildIntentSection({ snap, context, project, preference, themeVars }) {
+  const L = [];
+  const rows = buildIntentRows({ snap, context, themeVars });
+  L.push('## 0. 意图确认表（结构生成；只需确认优先级 / 重要度 / 锁定）');
+  L.push('');
+  L.push(`> 项目：${project || '（未提供，按当前快照）'} ｜ 偏好：${preference || '（未提供，按约束默认）'}`);
+  L.push(
+    `> 上下文：appearance=${context.appearance} · contrast=${context.contrast} · reducedMotion=${context.reducedMotion} · textScale=${context.textScale} · input=${context.inputModality} · availableWidth=${context.availableWidth ?? 'unresolved'}`,
+  );
+  L.push('');
+  L.push('| ID | 意图点 | 建议（求解） | 优先级 | 重要度 | 锁定 | 依据 | 消费结构 |');
+  L.push('|---|---|---|---|---|---|---|---|');
+  for (const r of rows) {
+    L.push(`| ${r.id} | ${r.title} | ${r.proposal} | ${r.priority} | ${r.importance} | ${r.locked} | ${r.source} | ${r.consumer} |`);
+  }
+  L.push('');
+  L.push('> 「建议」列由 `web-viewer/src/design/generative.mjs` 从边界/上下文求解，不是手写文案；人只改优先级/重要度/锁定（未锁定项可偏离，锁定项需走例外审批）。');
+  L.push('');
+  return L;
+}
+
+function buildBrief({ snap, total, context, project, preference }) {
   const L = [];
   const today = todayStr();
   const taste = JSON.parse(readFileSync(TASTE_PATH, 'utf-8'));
@@ -81,6 +234,12 @@ function buildBrief({ snap, total }) {
   L.push(`> 生成日期：${today} ｜ 判例快照：\`${snap.id}\`（${snap.status}，推导于 ${snap.derived_at}）`);
   L.push('> 约束库是法条，快照是判例，品味原则是裁判要旨 —— **快照与原则只作参照，不是约束源**。');
   L.push('');
+
+  const css = readFileSync(join(__dirname, '..', 'src', 'design', 'lumtact-tokens.css'), 'utf-8');
+  const rootVars = parseCssVars(css, ':root {');
+  const lightVars = parseCssVars(css, "[data-theme='light']");
+  const themeVars = context.appearance === 'light' ? { ...rootVars, ...lightVars } : rootVars;
+  L.push(...buildIntentSection({ snap, context, project, preference, themeVars }));
 
   // 1. 品味原则
   L.push(`## 1. 品味原则（active ${active.length} / candidate ${candidates.length}）`);
@@ -208,16 +367,37 @@ function buildBrief({ snap, total }) {
 function main() {
   const argv = process.argv.slice(2);
   const opts = {};
+  const VALUE_FLAGS = {
+    '--out': 'out',
+    '--snapshot': 'snapshot',
+    '--project': 'project',
+    '--preference': 'preference',
+    '--appearance': 'appearance',
+    '--contrast': 'contrast',
+    '--text-scale': 'textScale',
+    '--input': 'input',
+    '--width': 'width',
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--out' || a === '--snapshot') opts[a.slice(2)] = argv[++i];
+    if (VALUE_FLAGS[a]) opts[VALUE_FLAGS[a]] = argv[++i];
+    else if (a === '--reduced-motion') opts.reducedMotion = true;
     else if (a === '--help' || a === '-h') {
       console.log('用法：npm run brief [-- --out <file>] [-- --snapshot <id|路径>]');
+      console.log('      [-- --project <名称>] [-- --preference <偏好描述>]');
+      console.log('      [-- --appearance dark|light] [-- --contrast standard|more]');
+      console.log('      [-- --text-scale <1.2>] [-- --input touch|pointer] [-- --width <390>] [-- --reduced-motion]');
       return;
     }
   }
   const picked = pickSnapshot(opts.snapshot);
-  const md = buildBrief(picked);
+  const context = buildContext(opts);
+  const md = buildBrief({
+    ...picked,
+    context,
+    project: opts.project,
+    preference: opts.preference,
+  });
   if (opts.out) {
     const out = resolve(process.cwd(), opts.out);
     writeFileSync(out, md, 'utf-8');

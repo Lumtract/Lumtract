@@ -5,6 +5,7 @@ import '../src/design/lumtact-tokens.css';
 import '../src/design/lumtact-sessions.css';
 import '../src/design/lumtact.css';
 import './preview.css';
+import { DesignContextRoot } from '../src/design/DesignContextRoot';
 
 export const globalTypes = {
   theme: {
@@ -28,7 +29,12 @@ const preview: Preview = {
       useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
       }, [theme]);
-      return <Story />;
+      return (
+        <>
+          <DesignContextRoot />
+          <Story />
+        </>
+      );
     },
   ],
   parameters: {

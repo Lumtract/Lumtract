@@ -17,7 +17,7 @@
 
 | 目的 | 命令 |
 |---|---|
-| 开新主题前看「设计简报」 | `npm run brief`（默认 stdout，可 `-- --out <路径>` 另存；`-- --snapshot <id>` 指定快照） |
+| 开新主题前看「设计简报」 | `npm run brief`（默认 stdout，可 `-- --out <路径>` 另存；`-- --snapshot <id>` 指定快照；`-- --project … --preference …` 生成意图确认表上下文，`-- --appearance light --contrast more --text-scale 1.2` 指定求解上下文） |
 | 看原则池 | `npm run taste -- list` |
 | 人类签署原则（candidate → active） | `npm run taste -- sign T-001 --by "你的名字"` |
 | 查快照是否漂移 | `npm run derive:check`（检查 active；superseded/stale 跳过）或 `npm run derive:check -- <id\|路径>` |
@@ -27,7 +27,7 @@
 
 ## 场景 1：开始设计新主题（4R）
 
-1. **Retrieve**：`npm run brief`。看原则（active 优先，candidate 仅参考）、可继承令牌、QOC 裁决摘要（含被否方案与负债）。
+1. **Retrieve**：`npm run brief`。先看 §0「意图确认表」——建议列由 `web-viewer/src/design/generative.mjs` 的边界/上下文/求解器算出，人只确认优先级、重要度、锁定；再看原则（active 优先，candidate 仅参考）、可继承令牌、QOC 裁决摘要（含被否方案与负债）。
 2. **Reuse**：`inherit: true` 的令牌可作起点（仍需按新主题重新确认）；`inherit: false` 的 GENE 风格不默认带入。
 3. **Revise**：从当前约束库重新推导，不把旧快照当约束源。
 4. **Retain**：产新快照：

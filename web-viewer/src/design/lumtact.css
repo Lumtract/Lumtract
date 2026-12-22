@@ -157,9 +157,9 @@
   min-height: var(--hit-min, 44px);
 }
 
-.lumtact-btn--sm { height: 32px; padding: 0 var(--sp-3, 12px); font-size: 13px; }
-.lumtact-btn--md { height: 40px; padding: 0 var(--sp-4, 16px); font-size: 14px; }
-.lumtact-btn--lg { height: 48px; padding: 0 var(--sp-6, 24px); font-size: 16px; }
+.lumtact-btn--sm { min-height: calc(32px * var(--lumtract-text-scale, 1)); padding: 0 var(--sp-3, 12px); font-size: calc(13px * var(--lumtract-text-scale, 1)); }
+.lumtact-btn--md { min-height: calc(40px * var(--lumtract-text-scale, 1)); padding: 0 var(--sp-4, 16px); font-size: calc(14px * var(--lumtract-text-scale, 1)); }
+.lumtact-btn--lg { min-height: calc(48px * var(--lumtract-text-scale, 1)); padding: 0 var(--sp-6, 24px); font-size: calc(16px * var(--lumtract-text-scale, 1)); }
 .lumtact-btn--full { width: 100%; }
 
 .lumtact-btn--primary {
@@ -231,7 +231,7 @@
 
 .lumtact-label {
   display: block;
-  font-size: 13px;
+  font-size: calc(13px * var(--lumtract-text-scale, 1));
   font-weight: 500;
   color: var(--text-2);
   margin-bottom: var(--sp-2, 8px);
@@ -254,7 +254,7 @@
 .lumtact-field__input {
   width: 100%;
   /* ② iOS 聚焦缩放阈值：小于 16px 会放大整页 */
-  font-size: 16px;
+  font-size: calc(16px * var(--lumtract-text-scale, 1));
   line-height: 1.5;
   padding: 10px var(--sp-3, 12px);
   background: transparent;
@@ -266,12 +266,12 @@
 
 .lumtact-hint {
   margin: var(--sp-2, 8px) 0 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--lumtract-text-scale, 1));
   color: var(--text-3, #7a7a7a);
 }
 .lumtact-debug {
   margin: var(--sp-1, 4px) 0 0;
-  font-size: 11px;
+  font-size: calc(11px * var(--lumtract-text-scale, 1));
   font-family: ui-monospace, monospace;
   color: var(--text-3);
 }
@@ -306,7 +306,7 @@
 }
 .lumtact-table::before {
   left: 0;
-  border-radius: calc(var(--radius-md, 8px) - 1px) 0 0 calc(var(--radius-md, 8px) - 1px);
+  border-radius: var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px)) 0 0 var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px));
   background: linear-gradient(
     to right,
     rgba(var(--edge-veil, 0, 0, 0), var(--edge-a, 0.15)) 0%,
@@ -315,7 +315,7 @@
 }
 .lumtact-table::after {
   right: 0;
-  border-radius: 0 calc(var(--radius-md, 8px) - 1px) calc(var(--radius-md, 8px) - 1px) 0;
+  border-radius: 0 var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px)) var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px)) 0;
   background: linear-gradient(
     to left,
     rgba(var(--edge-veil, 0, 0, 0), var(--edge-a, 0.15)) 0%,
@@ -328,7 +328,7 @@
 .lumtact-table__el {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: calc(14px * var(--lumtract-text-scale, 1));
 }
 .lumtact-table__el th {
   position: sticky;
@@ -336,7 +336,7 @@
   background: var(--bg-elevated, #262626);
   padding: 10px 12px;
   font-weight: 600;
-  font-size: 12px;
+  font-size: calc(12px * var(--lumtract-text-scale, 1));
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-2, #a8a8a8);

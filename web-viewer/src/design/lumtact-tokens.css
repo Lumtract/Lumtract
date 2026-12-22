@@ -136,6 +136,15 @@
   --radius-md: 8px;
   --radius-lg: 12px;
 
+  /* ── 运行时上下文槽位 ──────────────────────────────────
+     由 DesignContextRoot 从系统/用户上下文求解后写回：
+     - --lumtract-text-scale：根字号 / CSS 初始基准（默认 1）
+     - --lumtact-table-child-radius：同心圆角求解槽位
+       （无 JS 时以关系式回退，不写死 7px）
+     它们是上下文入口，不是静态风格刻度；组件 CSS 只消费，不自己算。 */
+  --lumtract-text-scale: 1;
+  --lumtact-table-child-radius: calc(var(--radius-md, 8px) - 1px);
+
   /* ── 热区 ──────────────────────────────────────────────
      [PHYS: P-010] 44px 钻石。语义必须唯一。
      曾为演示「36px 会击穿」而覆写它 → 令牌承载两个相反含义。
