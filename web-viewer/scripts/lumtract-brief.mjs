@@ -430,6 +430,50 @@ function buildBrief({ snap, total, context, project, preference, traits, surface
   return L.join('\n');
 }
 
+function buildBriefJson({ snap, total, context, project, preference, traits, surface, baseDir }) {
+  const css = readFileSync(join(__dirname, '..', 'src', 'design', 'lumtact-tokens.css'), 'utf-8');
+  const rootVars = parseCssVars(css, ':root {');
+  const lightVars = parseCssVars(css, "[data-theme='light']");
+  const themeVars = context.appearance === 'light' ? { ...rootVars, ...lightVars } : rootVars;
+  const spec = loadSpec();
+  const cov = buildCoverage(spec);
+  const data = {
+    schema: 'lumtract.brief/1',
+    snapshot: { id: snap.id, status: snap.status, derived_at: snap.derived_at, total },
+    project: project ?? null,
+    preference: preference ?? null,
+    context,
+    intents: buildIntentRows({ snap, context, themeVars }),
+    coverage: {
+      kernelVersion: KERNEL_VERSION,
+      constraints: {
+        total: cov.constraints.total,
+        solverConsumed: cov.constraints.solverConsumed,
+        unconsumed: cov.constraints.unconsumed.count,
+      },
+      principles: {
+        active: cov.principles.active,
+        activeUnclosed: cov.principles.activeUnclosed.length,
+        candidatesWithConsumers: cov.principles.candidatesWithConsumers.map((p) => p.id),
+      },
+    },
+  };
+  const traitList = (traits ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+  if (traitList.length > 0) {
+    data.traits = traitList;
+    data.applicableConstraints = resolveApplicableConstraints(traitList, spec.traits);
+  }
+  if (surface) {
+    const surfacePath = resolve(process.cwd(), surface);
+    const surfaceSpec = JSON.parse(readFileSync(surfacePath, 'utf-8'));
+    data.surfaceReport = compileSurface(surfaceSpec, {
+      spec,
+      baseDir: baseDir ? resolve(process.cwd(), baseDir) : process.cwd(),
+    });
+  }
+  return JSON.stringify(data, null, 2) + '\n';
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const opts = {};
@@ -451,18 +495,19 @@ function main() {
     const a = argv[i];
     if (VALUE_FLAGS[a]) opts[VALUE_FLAGS[a]] = argv[++i];
     else if (a === '--reduced-motion') opts.reducedMotion = true;
+    else if (a === '--json') opts.json = true;
     else if (a === '--help' || a === '-h') {
       console.log('用法：npm run brief [-- --out <file>] [-- --snapshot <id|路径>]');
       console.log('      [-- --project <名称>] [-- --preference <偏好描述>]');
       console.log('      [-- --appearance dark|light] [-- --contrast standard|more]');
       console.log('      [-- --text-scale <1.2>] [-- --input touch|pointer] [-- --width <390>] [-- --reduced-motion]');
-      console.log('      [-- --traits positioned-selection,dense-list] [-- --surface <spec.json> --base-dir <dir>]');
+      console.log('      [-- --traits positioned-selection,dense-list] [-- --surface <spec.json> --base-dir <dir>] [-- --json]');
       return;
     }
   }
   const picked = pickSnapshot(opts.snapshot);
   const context = buildContext(opts);
-  const md = buildBrief({
+  const briefArgs = {
     ...picked,
     context,
     project: opts.project,
@@ -470,13 +515,16 @@ function main() {
     traits: opts.traits,
     surface: opts.surface,
     baseDir: opts.baseDir,
-  });
+  };
+  const output = opts.json ? buildBriefJson(briefArgs) : buildBrief(briefArgs);
   if (opts.out) {
     const out = resolve(process.cwd(), opts.out);
-    writeFileSync(out, md, 'utf-8');
+    writeFileSync(out, output, 'utf-8');
     console.log(`简报已写入：${out}`);
+  } else if (opts.json) {
+    process.stdout.write(output);
   } else {
-    console.log(md);
+    console.log(output);
   }
 }
 
