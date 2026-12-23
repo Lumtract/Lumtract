@@ -128,3 +128,13 @@
 ---
 
 `[ALIGN: Lumtract · 水之波光 · 触境] @ v10.7.0（体系版本真相源）`
+---
+
+## 6.3 复发与结构收口（v12，焦点环裁剪通道）
+
+- 2026-12-23 同类缺陷复发：单选「其他」展开输入框的 `outline: 2px + offset: 2px` 被 `[data-disclosure-body]` 的 `overflow: hidden` 裁掉顶/左/右三边，只剩底边可见；单测只检查 computed outline，不检查裁剪几何，所以没有拦住。
+- 2026-12-20 的 44px 热区被 `.lumtact-ripple-host { overflow:hidden }` 裁掉是同一类错误（绘制/命中区域超出裁剪祖先），当时以独立 clip layer 做了组件级修复，未抽象为结构规则，因此 3 天后以焦点环裁剪形式复发。
+- v12 收口：
+  - 生成器 `resolveFocusChannel` 求 `reach = ringWidth + ringOffset`，下游 derived token `focus.ring.reach` 驱动 `overflow-clip-margin`；不再手写魔法值。
+  - 指南 `IX-12` 要求非滚动裁剪容器声明 `data-focus-clip`，由 recipe 统一生成 `overflow: clip; overflow-clip-margin: var(--focus-ring-reach)`，禁止内描边/改 padding 打补丁。
+  - 测试从样式断言升级为几何交集断言：枚举可聚焦元素与非滚动裁剪祖先，验证环矩形 ⊆ padding box + clip-margin；并验证 focus/blur 前后几何不变。

@@ -202,6 +202,44 @@ export function resolveConcentricRadius(containerRadiusPx, insetPx) {
   };
 }
 
+/** 焦点绘制通道：焦点环外扩 = 环宽 + 偏移；非滚动裁剪容器必须预留同等 clip-margin。 */
+function parsePx(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string') {
+    const m = value.trim().match(/^(-?\d+(?:\.\d+)?)px$/);
+    return m ? Number(m[1]) : NaN;
+  }
+  return NaN;
+}
+
+export function resolveFocusChannel(args = {}) {
+  const width = parsePx(args.ringWidth);
+  const offset = parsePx(args.ringOffset);
+  if (!Number.isFinite(width) || width < 0 || !Number.isFinite(offset) || offset < 0) {
+    return {
+      status: 'unresolved',
+      missing: ['非负有限的 ringWidth 与 ringOffset（px 数值或 px 字符串）'],
+      inputs: { ringWidth: args.ringWidth, ringOffset: args.ringOffset },
+      solverVersion: SOLVER_VERSION,
+    };
+  }
+  const reach = round(width + offset, 3);
+  return {
+    status: 'resolved',
+    valuePx: reach,
+    clipMarginPx: reach,
+    ringWidthPx: width,
+    ringOffsetPx: offset,
+    trace: {
+      constraints: ['P-001'],
+      source: 'WCAG 2.4.7 / WCAG 1.4.11 / IX-12：焦点环绘制在布局外，裁剪容器必须用 clip-margin 让出绘制通道',
+      formula: 'reach = ringWidth + ringOffset; clipMargin = reach',
+      inputs: { ringWidth: width, ringOffset: offset },
+      solverVersion: SOLVER_VERSION,
+    },
+  };
+}
+
 /** 对比度需求由「内容角色 × 用户对比偏好」决定。 */
 export function resolveContrastRequirement(role, context = DEFAULT_CONTEXT) {
   const ctx = resolveDesignContext(context);

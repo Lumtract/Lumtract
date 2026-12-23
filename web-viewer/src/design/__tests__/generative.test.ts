@@ -5,6 +5,7 @@ import {
   resolveTextScale,
   resolveTargetSize,
   resolveConcentricRadius,
+  resolveFocusChannel,
   resolveContrastRequirement,
   solveForeground,
 } from '../generative.mjs';
@@ -119,5 +120,32 @@ describe('对比度求解', () => {
     expect(textStd.status === 'resolved' ? textStd.value : null).toBe(4.5);
     expect(textMore.status === 'resolved' ? textMore.value : null).toBe(7);
     expect(nonText.status === 'resolved' ? nonText.value : null).toBe(3);
+  });
+});
+
+describe('焦点绘制通道', () => {
+  it('2px 环宽 + 2px 偏移 → 4px clip-margin', () => {
+    const channel = resolveFocusChannel({ ringWidth: 2, ringOffset: 2 });
+    expect(channel.status).toBe('resolved');
+    if (channel.status === 'resolved') {
+      expect(channel.valuePx).toBe(4);
+      expect(channel.clipMarginPx).toBe(4);
+      expect(channel.ringWidthPx).toBe(2);
+      expect(channel.ringOffsetPx).toBe(2);
+    }
+  });
+
+  it('接受 token 的 px 字符串且 0 偏移只留环宽', () => {
+    const channel = resolveFocusChannel({ ringWidth: '2px', ringOffset: '0px' });
+    expect(channel.status).toBe('resolved');
+    if (channel.status === 'resolved') {
+      expect(channel.clipMarginPx).toBe(2);
+    }
+  });
+
+  it('非法或缺失输入显式 unresolved', () => {
+    expect(resolveFocusChannel({ ringWidth: -2, ringOffset: 2 }).status).toBe('unresolved');
+    expect(resolveFocusChannel({ ringWidth: 'auto', ringOffset: 2 }).status).toBe('unresolved');
+    expect(resolveFocusChannel({ ringWidth: 2 }).status).toBe('unresolved');
   });
 });

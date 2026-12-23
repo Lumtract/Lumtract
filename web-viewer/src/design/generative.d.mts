@@ -66,6 +66,21 @@ export function resolveTargetSize(
   options?: { edge?: boolean },
 ): Resolved<number> | Unresolved;
 
+export interface ResolvedFocusChannel {
+  status: 'resolved';
+  valuePx: number;
+  clipMarginPx: number;
+  ringWidthPx: number;
+  ringOffsetPx: number;
+  trace: Trace;
+  solverVersion: string;
+}
+
+export function resolveFocusChannel(args: {
+  ringWidth?: number | string;
+  ringOffset?: number | string;
+}): ResolvedFocusChannel | Unresolved;
+
 export function resolveConcentricRadius(
   containerRadiusPx: number,
   insetPx: number,

@@ -254,3 +254,20 @@ const state = disabled
 - [ ] 外观设置提供三选且只有一项选中；默认 `system` 的有效主题等于 `prefers-color-scheme` 结果。
 - [ ] 模拟系统外观切换时，`system` 模式实时跟随；显式浅/深色不受系统变化影响；切回 `system` 立即解析当前系统外观。
 - [ ] 主题切换只改变 palette；recipes/组件层不出现 `html[data-theme]` 组件规则。
+
+---
+
+## 15. IX-12 焦点绘制通道与裁剪容器（候选，待人类签署）
+
+> 来源：WCAG 2.4.7 Focus Visible、WCAG 1.4.11 Non-text Contrast、CSS Overflow `overflow: clip` / `overflow-clip-margin`、Material 3 focus ring（布局外绘制）、Apple HIG Focus rings。生成式求解：`resolveFocusChannel({ ringWidth, ringOffset }) → { reach, clipMarginPx }`。
+
+- **焦点环在布局外绘制，不改宿主几何**：环外扩 `reach = ringWidth + ringOffset`，由 derived token `focus.ring.reach` 表达；禁止用内描边、改变 padding/border/高度或给容器加布局留白来「让环可见」。
+- **非滚动裁剪容器必须预留绘制通道**：任何 `overflow: hidden | clip` 且包含可聚焦后代的非滚动容器，都必须用 `overflow: clip; overflow-clip-margin: var(--focus-ring-reach)` 预留环的外扩空间；闭合的 disclosure 仍可保持 `overflow: hidden`，打开后切换到 clip 通道，过渡期间不改变内容几何。
+- **结构契约**：需要为焦点后代开通道的容器声明 `data-focus-clip`，由 focus/motion 配方统一生成通道规则；禁止在每个组件上单独写 `padding: 2px` 或 `outline-offset: -2px` 打补丁。
+- **检测义务**：测试同时验证计算样式（outline/overflow/clip-margin）与几何交集（环矩形必须落在祖先 padding box + clip-margin 内），并验证聚焦/失焦前后元素和容器几何不变。
+
+验收补充：
+- [ ] derived token 含 `focus.ring.reach`，且等于 `focus.ring.width + focus.ring.offset`；layout 不因焦点出现/消失而变化。
+- [ ] 可聚焦元素四边焦点环完整可见（环矩形位于所有非滚动裁剪祖先的通道内），浅色/深色主题一致。
+- [ ] 非滚动裁剪容器带 `data-focus-clip` 时生成 `overflow: clip` + `overflow-clip-margin: var(--focus-ring-reach)`；闭合 disclosure 仍裁切且不泄漏。
+- [ ] 自动化测试枚举可见可聚焦元素的裁剪祖先并计算几何交集，零违规；包含“其他”展开输入等动态披露场景。
