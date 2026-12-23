@@ -5,9 +5,10 @@
  * 用法（仓库根目录）：
  *   npm run kernel -- coverage [--out <file>]
  *   npm run kernel -- surface <surface.json> [--base-dir <dir>] [--out <report.json>]
+ *   npm run kernel -- probe --target <file-or-url> --surface <surface.json> --probe <id> [--out <report.json>]
  *   npm run kernel -- spec
  *
- * 退出码：surface unresolved → 1；其余成功 → 0。
+ * 退出码：surface unresolved → 1；probe violations → 1、incomplete → 2、pass → 0；其余成功 → 0。
  * surface spec 声明 traits 与每个适用约束的消费者；内核不补猜消费者。
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -19,6 +20,7 @@ import {
   compileSurface,
   KERNEL_VERSION,
 } from '../src/design/kernel/spec.mjs';
+import { runProbe } from '../src/design/kernel/probes.mjs';
 import * as solversModule from '../src/design/kernel/solvers.mjs';
 
 function parseArgs(argv) {
@@ -26,7 +28,7 @@ function parseArgs(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--out' || a === '--base-dir') flags[a.slice(2)] = argv[++i];
+    if (['--out', '--base-dir', '--target', '--surface', '--probe', '--width', '--height'].includes(a)) flags[a.slice(2)] = argv[++i];
     else if (a === '--help' || a === '-h') flags.help = true;
     else positional.push(a);
   }
@@ -40,7 +42,7 @@ function writeOut(path, text) {
   return out;
 }
 
-function main() {
+async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
   const cmd = positional[0] ?? 'spec';
   if (flags.help || cmd === 'help') {
@@ -48,6 +50,7 @@ function main() {
     console.log('  npm run kernel -- spec');
     console.log('  npm run kernel -- coverage [--out <file>]');
     console.log('  npm run kernel -- surface <surface.json> [--base-dir <dir>] [--out <report.json>]');
+    console.log('  npm run kernel -- probe --target <file-or-url> --surface <surface.json> --probe <id> [--out <report.json>]');
     return;
   }
 
@@ -96,12 +99,44 @@ function main() {
     return;
   }
 
+  if (cmd === 'probe') {
+    if (!flags.surface) throw new Error('probe 需要 --surface <surface.json>');
+    if (!flags.target) throw new Error('probe 需要 --target <file-or-url>');
+    if (!flags.probe) throw new Error('probe 需要 --probe <id>（当前支持 V-04）');
+    const width = flags.width ? Number(flags.width) : undefined;
+    const height = flags.height ? Number(flags.height) : undefined;
+    if (width !== undefined && (!Number.isFinite(width) || width <= 0)) throw new Error('--width 必须是正数');
+    if (height !== undefined && (!Number.isFinite(height) || height <= 0)) throw new Error('--height 必须是正数');
+    const surface = JSON.parse(readFileSync(resolve(process.cwd(), flags.surface), 'utf-8'));
+    const report = await runProbe({
+      target: flags.target,
+      surface,
+      probeId: flags.probe,
+      ...(width ? { width } : {}),
+      ...(height ? { height } : {}),
+    });
+    const text = JSON.stringify(report, null, 2) + '\n';
+    if (flags.out) {
+      writeOut(flags.out, text);
+      console.log(
+        `${report.probe?.id || flags.probe} → ${report.verdict}（目标 ${report.summary.matchedTargets}/${report.summary.targets}，违和 ${report.summary.violations}，具名改善 ${report.summary.improvements}）`,
+      );
+      if (report.errors?.length) console.log(`原因：${report.errors.join('；')}`);
+      for (const improvement of report.improvements || []) {
+        console.log(`  ${improvement.id}  ${improvement.change}`);
+      }
+    } else {
+      process.stdout.write(text);
+    }
+    if (report.verdict === 'violations') process.exitCode = 1;
+    else if (report.verdict === 'incomplete') process.exitCode = 2;
+    return;
+  }
+
   throw new Error(`未知子命令：${cmd}`);
 }
 
-try {
-  main();
-} catch (err) {
+main().catch((err) => {
   console.error('ERROR:', err.message);
   process.exit(1);
-}
+});

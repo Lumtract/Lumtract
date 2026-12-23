@@ -1,0 +1,603 @@
+/**
+ * Lumtract · 目标探针（真实 Chrome）
+ *
+ * 第一扇活门：V-04「菜单/弹层硬改底色」。
+ * 只做一件事：读取目标页面里显式声明的菜单/弹层容器，检查其匹配到的
+ * CSS 声明中 background / border* / box-shadow 是否只引用声明 token，
+ * 输出违和条目与具名改善项。
+ *
+ * 边界：
+ * - 不是新审计层；复用 kernel 的 active surface 声明与目标浏览器能力。
+ * - 探针只报「声明来源」违和，不评品味、不代签、不改 DSH 契约包状态。
+ * - 缺 Chrome、缺探针绑定、目标 selector 不存在时 → incomplete，不冒充 pass。
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { KERNEL_VERSION } from './spec.mjs';
+
+export const PROBE_REPORT_SCHEMA = 'lumtract.probe-report/1';
+export const SUPPORTED_PROBES = ['V-04'];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+
+const NAMED_COLORS = [
+  'black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink',
+  'brown', 'gray', 'grey', 'cyan', 'magenta', 'silver', 'maroon', 'navy', 'olive',
+  'teal', 'aqua', 'fuchsia', 'lime', 'beige', 'gold', 'coral', 'indigo', 'violet',
+];
+const COLOR_TOKEN_SOURCE = `#[0-9a-f]{3,8}\\b|\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\([^()]*\\)|\\b(?:${NAMED_COLORS.join('|')})\\b`;
+const LITERAL_COLOR_RE = new RegExp(COLOR_TOKEN_SOURCE, 'i');
+const LITERAL_COLOR_TOKEN_RE = new RegExp(COLOR_TOKEN_SOURCE, 'gi');
+const CURRENT_COLOR_RE = /\bcurrentcolor\b/i;
+const TRANSPARENT_RE = /\btransparent\b/i;
+const ALLOWED_BORDER_PROP_RE = /^border(?:-(?:top|right|bottom|left|block|inline))?(?:-color)?$/;
+const AUX_VAR_RE = /^--(?:dsh-px-|sp-|space-|radius-|border-width-)/;
+
+function fail(message) {
+  throw new Error(message);
+}
+
+export function findChrome() {
+  const candidates = [
+    process.env.CHROME_BIN,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean);
+  const hit = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!hit) fail('Chrome/Chromium not found; set CHROME_BIN');
+  return hit;
+}
+
+class CDP {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = new Map();
+  }
+
+  async connect() {
+    this.ws = new WebSocket(this.wsUrl);
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', resolve, { once: true });
+      this.ws.addEventListener('error', reject, { once: true });
+    });
+    this.ws.addEventListener('message', (event) => {
+      const message = JSON.parse(String(event.data));
+      if (message.id && this.pending.has(message.id)) {
+        const { resolve, reject } = this.pending.get(message.id);
+        this.pending.delete(message.id);
+        if (message.error) reject(new Error(message.error.message || JSON.stringify(message.error)));
+        else resolve(message.result);
+      } else if (message.method) {
+        for (const listener of this.listeners.get(message.method) || []) listener(message.params);
+      }
+    });
+  }
+
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  on(method, listener) {
+    const listeners = this.listeners.get(method) || [];
+    listeners.push(listener);
+    this.listeners.set(method, listeners);
+  }
+
+  close() {
+    try { this.ws.close(); } catch { /* noop */ }
+  }
+}
+
+async function launchPage(url, { width = 1440, height = 900 } = {}) {
+  const chrome = findChrome();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lumtract-probe-'));
+  const proc = spawn(chrome, [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+    '--no-default-browser-check', '--disable-background-networking',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    `--window-size=${width},${height}`, 'about:blank',
+  ], { stdio: 'ignore' });
+
+  let port = null;
+  for (let i = 0; i < 100; i++) {
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    if (fs.existsSync(portFile)) {
+      port = Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+      if (port) break;
+    }
+    await sleep(50);
+  }
+  if (!port) {
+    try { proc.kill('SIGKILL'); } catch { /* noop */ }
+    fail('Chrome DevTools port not ready');
+  }
+
+  let target = null;
+  for (let i = 0; i < 60; i++) {
+    const list = await fetch(`http://127.0.0.1:${port}/json/list`).then((res) => res.json()).catch(() => []);
+    target = list.find((item) => item.type === 'page');
+    if (target) break;
+    await sleep(50);
+  }
+  if (!target) {
+    try { proc.kill('SIGKILL'); } catch { /* noop */ }
+    fail('Chrome page target not ready');
+  }
+
+  const cdp = new CDP(target.webSocketDebuggerUrl);
+  await cdp.connect();
+  await cdp.send('Page.enable');
+  await cdp.send('Runtime.enable');
+  const errors = [];
+  cdp.on('Runtime.exceptionThrown', (payload) => {
+    errors.push(payload.exceptionDetails?.exception?.description || payload.exceptionDetails?.text || 'exception');
+  });
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 500 });
+  await cdp.send('Page.navigate', { url });
+
+  let ready = false;
+  for (let i = 0; i < 150; i++) {
+    const result = await cdp.send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }).catch(() => null);
+    if (result?.result?.value === 'complete') { ready = true; break; }
+    await sleep(50);
+  }
+  if (!ready) {
+    cdp.close();
+    try { proc.kill('SIGKILL'); } catch { /* noop */ }
+    fail('Page did not load');
+  }
+
+  return {
+    errors,
+    async evaluate(expression) {
+      const result = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (result.exceptionDetails) {
+        fail(result.exceptionDetails.exception?.description || result.exceptionDetails.text || 'evaluate failed');
+      }
+      return result.result.value;
+    },
+    async close() {
+      cdp.close();
+      try { proc.kill('SIGKILL'); } catch { /* noop */ }
+      await sleep(60);
+      try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* noop */ }
+    },
+  };
+}
+
+/**
+ * 浏览器侧提取：读取所有样式规则，针对绑定 selector 的匹配元素，
+ * 收集命中的 CSS 声明与 computed style。只在页面里运行，不依赖外部库。
+ */
+function extractStylesInPage(payload) {
+  const { targets, tokenNames } = payload;
+  const rules = [];
+  const sheetErrors = [];
+
+  // 使用 style.cssText 解析原始声明：CSSOM 对含 var() 的 shorthand 会枚举出空
+  // longhand（如 background-color: ''），直接遍历 style 会漏掉真正的 shorthand。
+  function parseDeclarations(cssText) {
+    const declarations = [];
+    let start = 0;
+    let depth = 0;
+    const push = (segment) => {
+      const colon = segment.indexOf(':');
+      if (colon < 0) return;
+      const property = segment.slice(0, colon).trim().toLowerCase();
+      let value = segment.slice(colon + 1).trim();
+      if (!property || !value) return;
+      const importantMatch = value.match(/!important\s*$/i);
+      const important = Boolean(importantMatch);
+      if (importantMatch) value = value.slice(0, importantMatch.index).trim();
+      if (!value) return;
+      declarations.push({ property, value, important });
+    };
+    for (let i = 0; i <= cssText.length; i++) {
+      const ch = cssText[i];
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth = Math.max(0, depth - 1);
+      if ((ch === ';' && depth === 0) || i === cssText.length) {
+        push(cssText.slice(start, i));
+        start = i + 1;
+      }
+    }
+    return declarations;
+  }
+
+  function walk(sheetRules, source) {
+    for (let i = 0; i < sheetRules.length; i++) {
+      const rule = sheetRules[i];
+      if (rule.selectorText && rule.style) {
+        const declarations = parseDeclarations(rule.style.cssText || '');
+        rules.push({ selector: rule.selectorText, source, declarations });
+        continue;
+      }
+      if (rule.cssRules && rule.cssRules.length) {
+        if (rule.media && rule.conditionText && !window.matchMedia(rule.conditionText).matches) continue;
+        if (rule.constructor && rule.constructor.name === 'CSSSupportsRule' && rule.conditionText && !CSS.supports(rule.conditionText)) continue;
+        walk(rule.cssRules, source);
+      }
+    }
+  }
+
+  for (let i = 0; i < document.styleSheets.length; i++) {
+    const sheet = document.styleSheets[i];
+    const source = sheet.href ? sheet.href : `style[${i}]`;
+    try {
+      walk(sheet.cssRules, source);
+    } catch (error) {
+      sheetErrors.push(`${source}: ${String(error && error.message || error)}`);
+    }
+  }
+
+  const result = [];
+  const missingSelectors = [];
+  for (const selector of targets) {
+    let elements = [];
+    try {
+      elements = Array.from(document.querySelectorAll(selector));
+    } catch (error) {
+      missingSelectors.push({ selector, reason: String(error && error.message || error) });
+      continue;
+    }
+    if (elements.length === 0) {
+      missingSelectors.push({ selector, reason: 'matched 0 elements' });
+      continue;
+    }
+    const declarationMap = new Map();
+    const computedSamples = [];
+    for (const element of elements) {
+      const computedStyle = window.getComputedStyle(element);
+      const tokenValues = {};
+      for (const token of tokenNames) tokenValues[token] = computedStyle.getPropertyValue(token).trim();
+      const className = element.className && typeof element.className === 'string'
+        ? '.' + element.className.trim().split(/\s+/).join('.')
+        : '';
+      computedSamples.push({
+        path: (element.id ? `#${element.id}` : `${element.tagName.toLowerCase()}${className}`) || element.tagName.toLowerCase(),
+        computed: {
+          backgroundColor: computedStyle.backgroundColor,
+          borderTopColor: computedStyle.borderTopColor,
+          borderTopWidth: computedStyle.borderTopWidth,
+          borderTopStyle: computedStyle.borderTopStyle,
+          borderRightColor: computedStyle.borderRightColor,
+          borderBottomColor: computedStyle.borderBottomColor,
+          borderLeftColor: computedStyle.borderLeftColor,
+          boxShadow: computedStyle.boxShadow,
+          tokens: tokenValues,
+        },
+      });
+
+      for (const rule of rules) {
+        let matched = false;
+        try { matched = element.matches(rule.selector); } catch { matched = false; }
+        if (!matched) continue;
+        for (const declaration of rule.declarations) {
+          const key = `${rule.selector}|${declaration.property}|${declaration.value}|${declaration.important ? '!' : ''}`;
+          if (!declarationMap.has(key)) {
+            declarationMap.set(key, {
+              ruleSelector: rule.selector,
+              source: rule.source,
+              property: declaration.property,
+              value: declaration.value,
+              important: declaration.important,
+              elementCount: 0,
+            });
+          }
+          declarationMap.get(key).elementCount += 1;
+        }
+      }
+
+      for (const declaration of parseDeclarations(element.style.cssText || '')) {
+        const key = `<inline>|${declaration.property}|${declaration.value}|${declaration.important ? '!' : ''}`;
+        if (!declarationMap.has(key)) {
+          declarationMap.set(key, {
+            ruleSelector: '<inline style>',
+            source: 'inline',
+            property: declaration.property,
+            value: declaration.value,
+            important: declaration.important,
+            elementCount: 0,
+          });
+        }
+        declarationMap.get(key).elementCount += 1;
+      }
+    }
+
+    result.push({
+      selector,
+      matched: elements.length,
+      declarations: Array.from(declarationMap.values()),
+      computedSamples: computedSamples.slice(0, 3),
+    });
+  }
+
+  return { targets: result, missingSelectors, rulesScanned: rules.length, sheetErrors };
+}
+
+function extractVars(value) {
+  return [...String(value).matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)].map((match) => match[1]);
+}
+
+function groupOf(property) {
+  const prop = property.trim().toLowerCase();
+  if (prop === 'background' || prop === 'background-color') return 'surface';
+  if (prop === 'box-shadow') return 'shadow';
+  if (ALLOWED_BORDER_PROP_RE.test(prop)) return 'border';
+  return null;
+}
+
+/**
+ * 单条声明的 V-04 判据。返回 null 表示该声明符合声明 token 来源；
+ * 否则返回违和原因。纯函数，方便单测与后续探针复用。
+ */
+export function auditV04Declaration(declaration, allowedTokens = {}) {
+  const property = String(declaration?.property || '').trim().toLowerCase();
+  const value = String(declaration?.value || '').trim();
+  const group = groupOf(property);
+  if (!group) return null;
+
+  const allowed = new Set(allowedTokens[group] || []);
+  const vars = extractVars(value);
+  const lower = value.toLowerCase();
+  const keywordNone = group === 'shadow' || group === 'border' ? (lower === 'none' || /^0(?:px)?$/.test(lower)) : false;
+  if (keywordNone) return null;
+
+  const literal = LITERAL_COLOR_RE.exec(value);
+  if (literal) {
+    return { group, reason: 'literal-color', match: literal[0], vars, allowed: [...allowed] };
+  }
+  const keyword = CURRENT_COLOR_RE.exec(value) || TRANSPARENT_RE.exec(value);
+  if (keyword) {
+    return { group, reason: 'unapproved-keyword', match: keyword[0], vars, allowed: [...allowed] };
+  }
+
+  if (group === 'surface' || group === 'shadow') {
+    if (vars.length === 0) return { group, reason: 'non-token-value', vars, allowed: [...allowed] };
+    const unapproved = vars.filter((name) => !allowed.has(name));
+    if (unapproved.length > 0) return { group, reason: 'unapproved-token', vars: unapproved, allowed: [...allowed] };
+    return null;
+  }
+
+  // border 家族只约束颜色来源；宽度/圆角等辅助 token 允许出现。
+  if (property.endsWith('-color')) {
+    if (vars.length === 0) return { group, reason: 'non-token-value', vars, allowed: [...allowed] };
+    const unapproved = vars.filter((name) => !allowed.has(name));
+    if (unapproved.length > 0) return { group, reason: 'unapproved-token', vars: unapproved, allowed: [...allowed] };
+    return null;
+  }
+  if (!vars.some((name) => allowed.has(name))) {
+    return { group, reason: vars.length > 0 ? 'unapproved-token' : 'non-token-value', vars, allowed: [...allowed] };
+  }
+  const unapprovedAux = vars.filter((name) => !allowed.has(name) && !AUX_VAR_RE.test(name));
+  if (unapprovedAux.length > 0) {
+    return { group, reason: 'unapproved-token', vars: unapprovedAux, allowed: [...allowed] };
+  }
+  return null;
+}
+
+function replaceColorValue(value, token) {
+  const replacement = `var(${token})`;
+  const replaced = value.replace(new RegExp(LITERAL_COLOR_TOKEN_RE.source, 'gi'), replacement);
+  if (replaced !== value) return replaced;
+  if (CURRENT_COLOR_RE.test(value)) return value.replace(CURRENT_COLOR_RE, replacement);
+  if (TRANSPARENT_RE.test(value)) return value.replace(TRANSPARENT_RE, replacement);
+  const vars = extractVars(value);
+  if (vars.length > 0) return value.replace(`var(${vars[0]}`, `var(${token}`);
+  return replacement;
+}
+
+function normalizeConfig(surface, probeId) {
+  if (!SUPPORTED_PROBES.includes(probeId)) fail(`unsupported probe: ${probeId} (supported: ${SUPPORTED_PROBES.join(', ')})`);
+  const config = surface?.probes?.[probeId];
+  if (!config || typeof config !== 'object') fail(`probe config missing: surface.probes.${probeId}`);
+  if (!Array.isArray(config.targets) || config.targets.length === 0 || config.targets.some((x) => typeof x !== 'string' || !x.trim())) {
+    fail(`surface.probes.${probeId}.targets must be a non-empty string array`);
+  }
+  const allowedTokens = config.allowedTokens;
+  const preferredTokens = config.preferredTokens || {};
+  for (const group of ['surface', 'border', 'shadow']) {
+    const list = allowedTokens?.[group];
+    if (!Array.isArray(list) || list.length === 0 || list.some((x) => typeof x !== 'string' || !x.trim())) {
+      fail(`surface.probes.${probeId}.allowedTokens.${group} must be a non-empty token array`);
+    }
+    if (preferredTokens[group] && !list.includes(preferredTokens[group])) {
+      fail(`surface.probes.${probeId}.preferredTokens.${group} must be in allowedTokens.${group}`);
+    }
+  }
+  return {
+    id: probeId,
+    name: config.name || probeId,
+    title: config.title || '',
+    targets: config.targets.map((x) => x.trim()),
+    allowedTokens,
+    preferredTokens: Object.fromEntries(
+      ['surface', 'border', 'shadow'].map((group) => [group, preferredTokens[group] || allowedTokens[group][0]]),
+    ),
+  };
+}
+
+function incompleteReport({ probe, surface, targetArg, targetSha, errors, missingSelectors = [] }) {
+  return {
+    schema: PROBE_REPORT_SCHEMA,
+    kernelVersion: KERNEL_VERSION,
+    surface: { id: surface?.id ?? null, version: surface?.version ?? null },
+    probe: probe || null,
+    target: targetArg,
+    target_sha256: targetSha ?? null,
+    verdict: 'incomplete',
+    summary: {
+      targets: probe?.targets?.length ?? 0,
+      matchedTargets: 0,
+      declarationsChecked: 0,
+      violations: 0,
+      improvements: 0,
+      skipped: Math.max(1, missingSelectors.length),
+    },
+    errors: [...errors],
+    missingSelectors,
+    violations: [],
+    improvements: [],
+  };
+}
+
+export async function runProbe({ target, surface, probeId = 'V-04', width = 1440, height = 900 } = {}) {
+  let probe = null;
+  let targetArg = String(target || '');
+  let targetSha = null;
+  let targetUrl = null;
+  let targetIsFile = false;
+
+  try {
+    probe = normalizeConfig(surface, probeId);
+    if (!targetArg) fail('target is required');
+    const resolved = path.resolve(targetArg);
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      targetIsFile = true;
+      targetUrl = pathToFileURL(resolved).href;
+      targetSha = sha256(fs.readFileSync(resolved));
+    } else if (/^https?:\/\//.test(targetArg)) {
+      targetUrl = targetArg;
+    } else {
+      fail(`target not readable: ${targetArg}`);
+    }
+  } catch (error) {
+    return incompleteReport({ probe, surface, targetArg, targetSha, errors: [String(error.message || error)] });
+  }
+
+  const page = await (async () => {
+    try {
+      return await launchPage(targetUrl, { width, height });
+    } catch (error) {
+      return { launchError: String(error.message || error) };
+    }
+  })();
+  if (page.launchError) {
+    return incompleteReport({ probe, surface, targetArg, targetSha, errors: [`browser: ${page.launchError}`] });
+  }
+
+  try {
+    const tokenNames = [...new Set(Object.values(probe.allowedTokens).flat())];
+    const payload = { targets: probe.targets, tokenNames };
+    const extraction = await page.evaluate(`(${extractStylesInPage.toString()})(${JSON.stringify(payload)})`);
+    if (!extraction || !Array.isArray(extraction.targets)) {
+      return incompleteReport({ probe, surface, targetArg, targetSha, errors: ['browser extraction returned malformed result'] });
+    }
+    if (extraction.missingSelectors.length > 0) {
+      return incompleteReport({
+        probe, surface, targetArg, targetSha,
+        errors: extraction.missingSelectors.map((item) => `target selector matched 0 elements: ${item.selector} (${item.reason})`),
+        missingSelectors: extraction.missingSelectors,
+      });
+    }
+
+    const violations = [];
+    let declarationsChecked = 0;
+    for (const targetInfo of extraction.targets) {
+      for (const declaration of targetInfo.declarations) {
+        const group = groupOf(declaration.property);
+        if (!group) continue;
+        declarationsChecked += 1;
+        const finding = auditV04Declaration(declaration, probe.allowedTokens);
+        if (!finding) continue;
+        const signature = sha256([
+          probe.id, targetInfo.selector, declaration.ruleSelector, declaration.property, declaration.value,
+        ].join('|')).slice(0, 8);
+        const sample = targetInfo.computedSamples[0] || null;
+        violations.push({
+          id: `V-04.${signature}`,
+          probe: probe.id,
+          target: targetInfo.selector,
+          ruleSelector: declaration.ruleSelector,
+          source: declaration.source,
+          property: declaration.property,
+          value: declaration.value,
+          reason: finding.reason,
+          group,
+          matched: finding.match ?? null,
+          allowedTokens: finding.allowed,
+          elementCount: declaration.elementCount,
+          matchedElements: targetInfo.matched,
+          computedSample: sample,
+        });
+      }
+    }
+
+    violations.sort((a, b) => (
+      `${a.target}|${a.ruleSelector}|${a.property}|${a.value}`.localeCompare(`${b.target}|${b.ruleSelector}|${b.property}|${b.value}`)
+    ));
+
+    const improvements = violations.map((violation) => {
+      const token = probe.preferredTokens[violation.group];
+      const fixedValue = violation.group === 'border' && violation.property !== 'border-color' && !violation.property.endsWith('-color')
+        ? replaceColorValue(violation.value, token)
+        : `var(${token})`;
+      const title = `${violation.target} 的 ${violation.property} 改用 var(${token})`;
+      return {
+        id: `IMP-${violation.id}`,
+        violationId: violation.id,
+        probe: violation.probe,
+        title,
+        target: violation.target,
+        ruleSelector: violation.ruleSelector,
+        property: violation.property,
+        currentValue: violation.value,
+        replacement: { property: violation.property, value: fixedValue },
+        change: `将 ${violation.ruleSelector} 的 ${violation.property}: ${violation.value} 改为 ${violation.property}: ${fixedValue}`,
+        acceptance: `同一探针在修改后的目标重跑：${violation.target} 的 ${violation.property} 不再命中 ${violation.reason}，且只引用 ${token}`,
+      };
+    });
+
+    const pageErrors = [...new Set(page.errors || [])].sort();
+    return {
+      schema: PROBE_REPORT_SCHEMA,
+      kernelVersion: KERNEL_VERSION,
+      surface: { id: surface?.id ?? null, version: surface?.version ?? null },
+      probe: {
+        id: probe.id,
+        name: probe.name,
+        title: probe.title,
+        targets: probe.targets,
+        allowedTokens: probe.allowedTokens,
+        preferredTokens: probe.preferredTokens,
+      },
+      target: targetArg,
+      target_sha256: targetSha,
+      verdict: violations.length > 0 ? 'violations' : 'pass',
+      summary: {
+        targets: probe.targets.length,
+        matchedTargets: extraction.targets.length,
+        declarationsChecked,
+        violations: violations.length,
+        improvements: improvements.length,
+        skipped: 0,
+      },
+      errors: [],
+      missingSelectors: [],
+      pageErrors,
+      rulesScanned: extraction.rulesScanned,
+      sheetErrors: extraction.sheetErrors || [],
+      violations,
+      improvements,
+    };
+  } catch (error) {
+    return incompleteReport({ probe, surface, targetArg, targetSha, errors: [String(error.message || error)] });
+  } finally {
+    await page.close();
+  }
+}

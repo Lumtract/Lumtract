@@ -9,6 +9,7 @@
 | `solvers.mjs` | 浏览器 / Node | 硬边界、上下文、全部纯求解器（含 `resolveAcquisitionIndex`）；无 I/O |
 | `spec.mjs` | Node | 解析约束表、装载 traits/原则、applicability 路由、`compileSurface`、`buildCoverage`、原则消费校验 |
 | `verifier.mjs` | Node | `npm run verify` 实现：设计值断言 + 内核断言 |
+| `probes.mjs` | Node + 目标页 Chrome | 违和探针 V-04：读目标页 CSSOM 声明来源，输出违和与具名改善项 |
 | `spec/traits.json` | 规范 | trait → 适用约束（只收录有真实 surface/test 的组合） |
 
 兼容入口：`src/design/generative.mjs` 转发 `solvers.mjs`；`scripts/lumtract-verify.mjs` 只 import `verifier.mjs`。
@@ -20,9 +21,13 @@ npm run kernel -- spec
 npm run kernel -- coverage --out /tmp/coverage.json
 npm run kernel -- surface derivation/lumtract-surface.json --base-dir . --out derivation/lumtract-surface-report.json
 npm run brief -- --traits positioned-selection,dense-list
+npm run kernel -- probe --surface <surface.json> --probe V-04 --target <html-or-url> --out /tmp/v04.json
 ```
 
 - `surface` 退出码：所有适用约束都有可定位消费者 → 0；否则 → 1，并列出 `missingConstraints` / `invalidConsumers`。
+- `probe` 退出码：`pass` → 0；`violations` → 1；`incomplete`（缺 Chrome / 缺 binding / selector 0 命中 / 读取失败）→ 2。报告是 `lumtract.probe-report/1`，`verdict` 是唯一判读字段；不要只看退出码。
+- 探针绑定写在 surface JSON 的 `probes.<id>`：`targets` 是目标页 CSS selector；`allowedTokens` / `preferredTokens` 按 `surface` / `border` / `shadow` 分组。缺任一 selector 即 `incomplete`，不静默 `pass`。
+- V-04 只检查匹配到的 CSS 声明中 `background` / `border*` / `box-shadow` 是否只引用声明 token，并给出逐条具名改善项；它是机械轴探针，不是品味签署，也不修改冻结契约包状态。
 
 ## Surface spec
 
