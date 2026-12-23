@@ -447,6 +447,63 @@ describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
     expect(report.summary.advisory.findings).toBe(first.advisories.length);
   });
 
+  it.skipIf(!CHROME)('已吸收并修掉：V-05 转 pass，历史裁决保留在 resolvedDecisions；悬空 pending 与非法 id 仍 incomplete', async () => {
+    const target = writeV05Fixture('decision-before-fix.html', V05_MUTANT_CSS);
+    const first = await runProbe({ target, surface: V05_SURFACE, probeId: 'V-05' });
+    const id = first.advisories.find((advisory: any) => advisory.target === '.search-result').id;
+    const decision = { status: 'absorbed', basis: 'intent', note: 'align to family' };
+    const absorbedSurface = {
+      ...V05_SURFACE,
+      probes: {
+        'V-05': {
+          ...V05_SURFACE.probes['V-05'],
+          decisions: { [id]: decision },
+        },
+      },
+    };
+
+    const fixedTarget = writeV05Fixture('decision-after-fix.html', `
+.row-good, .row-hover, .search-result { border-radius: var(--radius-md); }
+.row-hover:hover { border-radius: var(--radius-md); }`);
+    const fixedReport = await runProbe({ target: fixedTarget, surface: absorbedSurface, probeId: 'V-05' });
+    expect(fixedReport.verdict).toBe('pass');
+    expect(fixedReport.advisories).toEqual([]);
+    expect(fixedReport.summary.advisory.findings).toBe(0);
+    expect(fixedReport.resolvedDecisions).toEqual([{
+      id,
+      owner: 'human',
+      status: 'absorbed',
+      basis: 'intent',
+      note: 'align to family',
+    }]);
+
+    const pendingSurface = {
+      ...absorbedSurface,
+      probes: {
+        'V-05': {
+          ...V05_SURFACE.probes['V-05'],
+          decisions: { [id]: { status: 'pending', basis: 'intent' } },
+        },
+      },
+    };
+    const pendingReport = await runProbe({ target: fixedTarget, surface: pendingSurface, probeId: 'V-05' });
+    expect(pendingReport.verdict).toBe('incomplete');
+    expect(pendingReport.errors.join('\n')).toContain('stale pending advisory decision id');
+
+    const malformedSurface = {
+      ...V05_SURFACE,
+      probes: {
+        'V-05': {
+          ...V05_SURFACE.probes['V-05'],
+          decisions: { 'V-05.not-an-id': decision },
+        },
+      },
+    };
+    const malformedReport = await runProbe({ target: fixedTarget, surface: malformedSurface, probeId: 'V-05' });
+    expect(malformedReport.verdict).toBe('incomplete');
+    expect(malformedReport.errors.join('\n')).toContain('unknown advisory decision id');
+  });
+
   it('D4 · 意图覆盖钻石必红：V-04 不接受任何裁决覆盖字段', async () => {
     const surface = {
       ...SURFACE,

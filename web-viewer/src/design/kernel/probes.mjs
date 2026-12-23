@@ -852,13 +852,21 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
     }
 
     const advisoryIds = new Set(advisories.map((advisory) => advisory.id));
-    const unknownDecisionIds = Object.keys(probe.decisions).filter((id) => !advisoryIds.has(id));
-    if (unknownDecisionIds.length > 0) {
-      return incompleteReport({
-        probe, surface, targetArg, targetSha,
-        errors: [`unknown advisory decision id: ${unknownDecisionIds.join(', ')}`],
-      });
+    const decisionIdPattern = new RegExp(`^${probeId}\\.[0-9a-f]{8}$`);
+    const staleDecisionEntries = Object.entries(probe.decisions).filter(([id]) => !advisoryIds.has(id));
+    const malformedDecisionIds = staleDecisionEntries
+      .filter(([id]) => !decisionIdPattern.test(id))
+      .map(([id]) => id);
+    const stalePendingIds = staleDecisionEntries
+      .filter(([id, decision]) => decisionIdPattern.test(id) && decision.status === 'pending')
+      .map(([id]) => id);
+    if (malformedDecisionIds.length > 0 || stalePendingIds.length > 0) {
+      const errors = [];
+      if (malformedDecisionIds.length > 0) errors.push(`unknown advisory decision id: ${malformedDecisionIds.join(', ')}`);
+      if (stalePendingIds.length > 0) errors.push(`stale pending advisory decision id: ${stalePendingIds.join(', ')}`);
+      return incompleteReport({ probe, surface, targetArg, targetSha, errors });
     }
+    const resolvedDecisions = staleDecisionEntries.map(([id, decision]) => ({ id, ...decision }));
 
     advisories.sort((a, b) => {
       const hoverDelta = Number(b.mismatchedStates.includes('hover')) - Number(a.mismatchedStates.includes('hover'));
@@ -949,6 +957,7 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       violations: [],
       advisories,
       improvements,
+      resolvedDecisions,
     };
   } catch (error) {
     return incompleteReport({ probe, surface, targetArg, targetSha, errors: [String(error.message || error)] });
