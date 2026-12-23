@@ -4,7 +4,7 @@
   "theme": "lumtract",
   "version": "1.6.0",
   "derived_at": "2026-12-23",
-  "status": "active",
+  "status": "superseded",
   "supersedes": "lumtract@1.5.0+2026-12-23",
   "parents": [
     "lumtract@1.0.0+2026-12-20",

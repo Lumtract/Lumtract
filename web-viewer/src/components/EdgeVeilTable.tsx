@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Tier } from '../design/tokens';
 import { radius } from '../design/tokens';
-import { resolveConcentricRadius } from '../design/generative.mjs';
 
 /**
  * Lumtact 表格 · 边缘截断遮蔽
@@ -67,13 +66,11 @@ export function EdgeVeilTable<T>({
   const [canRight, setCanRight] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
-  // 同心几何：veil 与容器共享圆心，子圆角 = max(0, 容器圆角 − 内距)；
-  // 1px 为当前容器边框厚度（feature-local 输出，不是通用常量）。
-  const childRadius = resolveConcentricRadius(radius.md, 1);
-  const tableStyle =
-    childRadius.status === 'resolved'
-      ? ({ '--lumtact-table-child-radius': `${childRadius.valuePx}px` } as CSSProperties)
-      : undefined;
+  // 同心几何：veil 与容器共享圆心，child 圆角已由 tokens.ts 的 tok() 从
+  // resolveConcentricRadius 派生；组件只消费令牌，不自己调用 solver。
+  const tableStyle = {
+    '--lumtact-table-child-radius': `${radius.tableChild.value}px`,
+  } as CSSProperties;
 
   const updateEdges = useCallback(() => {
     const el = scrollRef.current;

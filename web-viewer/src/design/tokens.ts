@@ -13,8 +13,29 @@
  * 二者同源，不得各自漂移。
  */
 
+import {
+  resolveConcentricRadius,
+  resolveDesignContext,
+  resolveTargetSize,
+} from './generative.mjs';
+
 /** 来源标注标签（卷三 2.4） */
 export type Source = 'PHYS' | 'ENG' | 'GENE' | 'PURPOSE';
+
+/**
+ * 上下文相关值不在 tokens.ts 重抄边界数字：从 solver 求值。
+ * 只取 touch 通道的基准解；其他通道运行时显式 unresolved/回退由 DesignContextRoot 处理。
+ */
+function resolvedTouchTargetPx(edge = false): number {
+  const result = resolveTargetSize(
+    resolveDesignContext({ inputModality: 'touch' }),
+    { edge },
+  );
+  if (result.status !== 'resolved' || typeof result.valuePx !== 'number') {
+    throw new Error(`touch 目标尺寸应由 P-010 边界求解，收到：${result.status}`);
+  }
+  return result.valuePx;
+}
 
 export interface Annotated<T> {
   value: T;
@@ -122,13 +143,19 @@ export const wave = {
  */
 export const hit = {
   min: tok(
-    44,
+    resolvedTouchTargetPx(),
     ['PHYS'],
     ['P-010'],
     '热区最小尺寸；屏幕边缘垂直方向可降至 32px（边缘目标无限大效应）',
     'diamond',
   ),
-  edgeMin: tok(32, ['PHYS'], ['P-010'], '屏幕边缘方向的放宽值', 'diamond'),
+  edgeMin: tok(
+    resolvedTouchTargetPx(true),
+    ['PHYS'],
+    ['P-010'],
+    '屏幕边缘方向的放宽值',
+    'diamond',
+  ),
 } as const;
 
 /**
@@ -179,8 +206,26 @@ export const dur = {
 /** 空间令牌（4px 网格） */
 export const sp = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24 } as const;
 
+/** 圆角基值；同心子圆角不在组件里重算，统一由 solver 派生后进令牌。 */
+const radiusBase = { sm: 4, md: 8, lg: 12 } as const;
+
 /** 圆角 */
-export const radius = { sm: 4, md: 8, lg: 12 } as const;
+export const radius = {
+  ...radiusBase,
+  tableChild: tok(
+    (() => {
+      const result = resolveConcentricRadius(radiusBase.md, 1);
+      if (result.status !== 'resolved' || typeof result.valuePx !== 'number') {
+        throw new Error(`同心圆角应由 P-002 几何求解，收到：${result.status}`);
+      }
+      return result.valuePx;
+    })(),
+    ['ENG'],
+    ['P-002'],
+    '同心圆角：容器圆角 8px − 1px 内距 = 7px，由 resolveConcentricRadius 求得',
+    'clay',
+  ),
+} as const;
 
 /**
  * 对话工作台语义角色层（Workbench roles）

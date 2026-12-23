@@ -2,11 +2,11 @@
 
 import { useEffect } from 'react';
 import {
-  resolveDesignContext,
-  resolveTargetSize,
-  resolveTextScale,
-  solveForeground,
-} from './generative.mjs';
+  CONTEXT_COLOR_TARGETS,
+  CONTEXT_TOKEN_NAMES,
+  resolveContextTokens,
+} from './context-tokens';
+import type { ContextColorName } from './context-tokens';
 
 /**
  * Lumtract · 运行时上下文入口
@@ -23,19 +23,6 @@ import {
  * 默认上下文下不改变任何现有值；求解失败（unresolved）保留原 token 回退。
  */
 
-const COLOR_TARGETS = [
-  ['--text-1', 'text'],
-  ['--text-2', 'text'],
-  ['--line', 'nonText'],
-  ['--line-strong', 'nonText'],
-] as const;
-
-const RUNTIME_VARS = [
-  '--lumtract-text-scale',
-  '--hit-min',
-  ...COLOR_TARGETS.map(([name]) => name),
-] as const;
-
 export function DesignContextRoot() {
   useEffect(() => {
     const root = document.documentElement;
@@ -45,46 +32,31 @@ export function DesignContextRoot() {
 
     const apply = () => {
       // 先撤掉本组件的覆盖，让 getComputedStyle 读到当前主题的真实 token。
-      for (const name of RUNTIME_VARS) root.style.removeProperty(name);
+      for (const name of CONTEXT_TOKEN_NAMES) root.style.removeProperty(name);
       const cs = getComputedStyle(root);
 
       const appearance = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       const rootFontPx = parseFloat(cs.fontSize);
-      const scale = resolveTextScale(rootFontPx);
-      const textScale = scale.status === 'resolved' && scale.value ? scale.value : 1;
-
-      const context = resolveDesignContext({
-        appearance,
-        contrast: mqContrast.matches ? 'more' : 'standard',
-        reducedMotion: mqMotion.matches,
-        textScale,
-        inputModality: mqCoarse.matches ? 'touch' : 'pointer',
-      });
-
-      root.style.setProperty('--lumtract-text-scale', String(context.textScale));
-
-      const target = resolveTargetSize(context);
-      if (target.status === 'resolved' && typeof target.valuePx === 'number') {
-        root.style.setProperty('--hit-min', `${target.valuePx}px`);
+      const background = cs.getPropertyValue('--bg-surface').trim();
+      const seeds: Partial<Record<ContextColorName, string>> = {};
+      for (const [name] of CONTEXT_COLOR_TARGETS) {
+        const value = cs.getPropertyValue(name).trim();
+        if (value) seeds[name] = value;
       }
 
-      if (context.contrast === 'more') {
-        const background = cs.getPropertyValue('--bg-surface').trim();
-        if (background) {
-          for (const [name, role] of COLOR_TARGETS) {
-            const seed = cs.getPropertyValue(name).trim();
-            if (!seed) continue;
-            const solved = solveForeground({
-              background,
-              seed,
-              role,
-              context,
-            });
-            if (solved.status === 'resolved' && solved.value) {
-              root.style.setProperty(name, solved.value);
-            }
-          }
-        }
+      const solved = resolveContextTokens({
+        context: {
+          appearance,
+          contrast: mqContrast.matches ? 'more' : 'standard',
+          reducedMotion: mqMotion.matches,
+          inputModality: mqCoarse.matches ? 'touch' : 'pointer',
+        },
+        rootFontSizePx: rootFontPx,
+        colors: { background, seeds },
+      });
+
+      for (const [name, value] of Object.entries(solved.cssVars)) {
+        root.style.setProperty(name, value);
       }
     };
 
@@ -101,7 +73,7 @@ export function DesignContextRoot() {
       mqContrast.removeEventListener('change', apply);
       mqMotion.removeEventListener('change', apply);
       mqCoarse.removeEventListener('change', apply);
-      for (const name of RUNTIME_VARS) root.style.removeProperty(name);
+      for (const name of CONTEXT_TOKEN_NAMES) root.style.removeProperty(name);
     };
   }, []);
 

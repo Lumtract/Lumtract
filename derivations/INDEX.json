@@ -103,7 +103,7 @@
       "theme": "lumtract",
       "version": "1.6.0",
       "derived_at": "2026-12-23",
-      "status": "active",
+      "status": "superseded",
       "path": "derivations/lumtract@1.6.0+2026-12-23.json",
       "inputs": {
         "philosophy": "10.0.0-alpha",
@@ -113,6 +113,22 @@
         "tokens": "10.0.2-alpha"
       },
       "supersedes": "lumtract@1.5.0+2026-12-23"
+    },
+    {
+      "id": "lumtract@1.7.0+2026-12-23",
+      "theme": "lumtract",
+      "version": "1.7.0",
+      "derived_at": "2026-12-23",
+      "status": "active",
+      "path": "derivations/lumtract@1.7.0+2026-12-23.json",
+      "inputs": {
+        "philosophy": "10.0.0-alpha",
+        "constraints": "10.7.0",
+        "constraints_navigation": "10.4.0",
+        "derivation": "10.5.0",
+        "tokens": "10.0.2-alpha"
+      },
+      "supersedes": "lumtract@1.6.0+2026-12-23"
     }
   ]
 }
