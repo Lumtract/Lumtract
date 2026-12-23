@@ -1,6 +1,6 @@
 {
   "schema": "lumtract.taste-principles/1",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-23",
   "policy": {
     "nature": "裁判要旨（taste），不是约束（法条）。约束库仍是唯一事实源；品味原则只用于新主题的检索/参照，不得覆盖约束。",
     "promotion_gate": "candidate → active 需同时满足：① 有钻石/钢铁约束依据，或在 ≥2 份真实主题快照中成立；② 至少经历一次外部证伪/反例检验（写在 counterexample 或修订记录中）；③ 人类签署（signed_by 非空）。AI 只有提议权。",
@@ -14,9 +14,15 @@
       "trigger": "小屏 / 触控 / 热区与内容密度冲突",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.0.0+2026-12-20"],
-        "constraints": ["P-010"],
-        "docs": ["web-viewer/public/docs/archive.md#42-冲突裁决记录"]
+        "snapshots": [
+          "lumtract@1.0.0+2026-12-20"
+        ],
+        "constraints": [
+          "P-010"
+        ],
+        "docs": [
+          "web-viewer/public/docs/archive.md#42-冲突裁决记录"
+        ]
       },
       "counterexample": "纯键盘 / 无触摸输入设备不适用 P-010 时，可豁免；不得以「视觉更整齐」为由变相缩小热区。",
       "status": "candidate",
@@ -31,9 +37,16 @@
       "trigger": "微交互 / 波纹 / 转场起手设计",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.0.0+2026-12-20"],
-        "constraints": ["P-004", "P-002"],
-        "docs": ["web-viewer/src/design/tokens.ts（AUD-003 / AUD-004 推导史）"]
+        "snapshots": [
+          "lumtract@1.0.0+2026-12-20"
+        ],
+        "constraints": [
+          "P-004",
+          "P-002"
+        ],
+        "docs": [
+          "web-viewer/src/design/tokens.ts（AUD-003 / AUD-004 推导史）"
+        ]
       },
       "counterexample": "若实现改为无缓动瞬显，起手可见下限仍须满足 P-004 的 ≤100ms 响应上限，不能因「不需要缓动」而删掉。",
       "status": "candidate",
@@ -48,9 +61,17 @@
       "trigger": "主题基调 / 明暗选择",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.0.0+2026-12-20"],
-        "constraints": ["D-004", "D-006"],
-        "docs": ["web-viewer/public/docs/archive.md#42-冲突裁决记录", "web-viewer/public/docs/whitepaper/index.md"]
+        "snapshots": [
+          "lumtract@1.0.0+2026-12-20"
+        ],
+        "constraints": [
+          "D-004",
+          "D-006"
+        ],
+        "docs": [
+          "web-viewer/public/docs/archive.md#42-冲突裁决记录",
+          "web-viewer/public/docs/whitepaper/index.md"
+        ]
       },
       "counterexample": "纯日光场景产品应默认浅色，硬套暗色即违反本原则。",
       "status": "candidate",
@@ -65,9 +86,18 @@
       "trigger": "信息层级 / 排版系统设计",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.0.0+2026-12-20"],
-        "constraints": ["P-001", "P-012", "P-013", "L-001"],
-        "docs": ["web-viewer/public/docs/engineering-guide/layout/typography-grid.md"]
+        "snapshots": [
+          "lumtract@1.0.0+2026-12-20"
+        ],
+        "constraints": [
+          "P-001",
+          "P-012",
+          "P-013",
+          "L-001"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/layout/typography-grid.md"
+        ]
       },
       "counterexample": "颜色可作为语义信号层（状态/告警），但仍需双重编码；不得只用颜色表达层级差。",
       "status": "candidate",
@@ -82,9 +112,16 @@
       "trigger": "形态 / 圆角 / 曲线等风格决策",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.0.0+2026-12-20"],
-        "constraints": ["P-002"],
-        "docs": ["web-viewer/public/docs/archive.md#413-节点圆角12px", "web-viewer/public/docs/whitepaper/index.md"]
+        "snapshots": [
+          "lumtract@1.0.0+2026-12-20"
+        ],
+        "constraints": [
+          "P-002"
+        ],
+        "docs": [
+          "web-viewer/public/docs/archive.md#413-节点圆角12px",
+          "web-viewer/public/docs/whitepaper/index.md"
+        ]
       },
       "counterexample": "P-002 要求降低空间高频噪声的部分仍需以其他手段满足，不能因「圆角是美学」而放弃约束目标。",
       "status": "candidate",
@@ -99,9 +136,18 @@
       "trigger": "悬停显示操作、tooltip、popover、标签 hover 详情的交互设计",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.1.0+2026-12-20"],
-        "constraints": ["P-010", "P-021", "N-021"],
-        "docs": ["web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#5-ix-04-hover-不是唯一入口", "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#9-ix-08-悬浮详情四档"]
+        "snapshots": [
+          "lumtract@1.1.0+2026-12-20"
+        ],
+        "constraints": [
+          "P-010",
+          "P-021",
+          "N-021"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#5-ix-04-hover-不是唯一入口",
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#9-ix-08-悬浮详情四档"
+        ]
       },
       "counterexample": "纯装饰性悬停高亮（不承载任何信息或操作、不改变功能可达性）可只在 hover 下出现；一旦承载信息或操作即适用本原则。",
       "status": "candidate",
@@ -116,9 +162,18 @@
       "trigger": "按钮、开关、标签、表单校验、加载与失败反馈设计",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.1.0+2026-12-20"],
-        "constraints": ["R-005", "P-018", "C-003", "P-019"],
-        "docs": ["web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#6-ix-05-反馈通道与降级"]
+        "snapshots": [
+          "lumtract@1.1.0+2026-12-20"
+        ],
+        "constraints": [
+          "R-005",
+          "P-018",
+          "C-003",
+          "P-019"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#6-ix-05-反馈通道与降级"
+        ]
       },
       "counterexample": "不承载因果反馈的纯装饰性微光流转，可在 reduced-motion 下完全停止（R-005 允许关闭非必要动效）；不得借本条保留无意义动画。",
       "status": "candidate",
@@ -133,9 +188,19 @@
       "trigger": "页面布局、信息分组、卡片/列表/标签排版、重要度表达",
       "scope": "all-themes",
       "evidence": {
-        "snapshots": ["lumtract@1.1.0+2026-12-20"],
-        "constraints": ["P-012", "P-016", "P-017", "L-001", "L-004"],
-        "docs": ["web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md"]
+        "snapshots": [
+          "lumtract@1.1.0+2026-12-20"
+        ],
+        "constraints": [
+          "P-012",
+          "P-016",
+          "P-017",
+          "L-001",
+          "L-004"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/layout/hierarchy-and-layers.md"
+        ]
       },
       "counterexample": "纯品牌展示/艺术海报等没有任务决策的结构时可不按分组优先级；一旦用于任务界面，不得以“好看”跳过融合/排除与双重编码。",
       "status": "candidate",
@@ -143,6 +208,82 @@
       "revisit_on": "P-012 / P-016 / L-004 或 hierarchy-and-layers.md 修订时复审",
       "proposed_by": "AI（2026-12-20）",
       "created_at": "2026-12-20"
+    },
+    {
+      "id": "T-009",
+      "rule": "选中信号属于控件自身，不属于容器：单选/复选/菜单项进入持久选中态时，只改变控件自身的填充、勾/点或标记，选项容器（边框、圆角、内边距、表面、文字）不得整体换底或变灰；通用行选中表面 token 不得借给持久选择控件。",
+      "trigger": "单选、复选、选项卡片、菜单单选项、设置互斥项的持久选中态",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003",
+          "P-016",
+          "L-003"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选"
+        ]
+      },
+      "counterexample": "整行点击且行即控件的列表/表格行选择（如多选表格行）可用行表面表达选中；一旦行内还有独立可读内容或独立控件，选中信号必须回到控件自身。禁用/只读态的整行降对比不适用本条。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "出现新的选择控件规范或同类主题快照中再次复现容器误涂时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-010",
+      "rule": "非文本指示器消费与填充配对的专用 glyph 角色：复选框勾、圆点、图标等图形指示器使用与填充色配对的专用前景（如 on-brand-glyph），不得复用为正文对比度选择的 brand-fg；指示器对填充的对比须满足非文本 3:1 下限。",
+      "trigger": "复选框勾选、单选圆点、开关滑块、实心按钮/徽章内图标等非文本指示器着色",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选"
+        ]
+      },
+      "counterexample": "纯文本正文与填充色相邻时仍用正文对比角色（brand-fg，≥4.5:1）；不得把白勾角色反过来用于正文。若主题本身是浅填充，专用 glyph 角色应取深色而非强制白色——配对关系优先于固定白色。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "主题新增浅色 brand 填充或 WCAG 非文本对比条款修订时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-011",
+      "rule": "展开/收起共享单一 reveal 语义：同一界面内的披露（新增输入行、侧栏、折叠块）用同一 reveal 角色（grid 0fr↔1fr + opacity + 轻微位移）和同一状态同步点（data-open / aria-hidden / inert），禁止用 hidden/display:none 制造闪出或瞬跳；reduced-motion 下压到近零但必须立即到达终态。",
+      "trigger": "点击选项后新增输入行、侧栏展开/收起、折叠面板等披露与布局变化",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-005",
+          "P-018",
+          "P-022",
+          "R-005"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选"
+        ]
+      },
+      "counterexample": "首屏初次渲染、路由级整页切换、表格排序等不需要空间关系提示的瞬时替换可豁免；关键阻断信息不得为了动效延迟出现。频繁重复的微交互（如每次按键）不加 reveal 动效。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "P-005/P-018 或 R-005 修订、或出现平台统一 disclosure 原语时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
     }
   ]
 }

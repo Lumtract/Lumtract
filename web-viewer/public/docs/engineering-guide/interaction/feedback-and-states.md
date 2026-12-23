@@ -209,3 +209,17 @@ const state = disabled
 ---
 
 `[ALIGN: Lumtract · 水之波光 · 触境] @ v10.7.0（体系版本真相源）`
+---
+
+## 12. IX-09 选择控件与展开动效（候选，待人类签署）
+
+> 本节对应 `taste/principles.json` 的 T-009 / T-010 / T-011，均为 **candidate**；人类签署前只作推导参照，不覆盖约束库。来源：Material 3 Checkbox/Radio specs、Carbon Checkbox/Radio usage、Material 3 easing/duration 与 transition patterns、Apple HIG Motion、WCAG 1.4.11。
+
+- **T-009 选中信号属于控件自身**：单选/复选/菜单项进入持久选中态时，只改变控件自身（方框+勾、圆环+圆点、✓），选项卡片的边框/圆角/内边距/表面/文字保持不变；`row-sel` 一类通用行选中表面不得借给持久选择控件。整行即控件的表格行选择除外。
+- **T-010 非文本指示器消费配对 glyph 角色**：勾/点/实心图标使用与填充配对的专用前景（如 `on-brand-glyph`），不复用正文 `brand-fg`；指示器对填充 ≥3:1（WCAG 1.4.11），正文仍走 ≥4.5:1 的正文角色。
+- **T-011 展开/收起共享单一 reveal 语义**：披露（新增输入行、侧栏、折叠块）统一用 `grid 0fr↔1fr + opacity + 轻微位移`，状态由同一处同时写 `data-open`/`aria-hidden`/`inert`；禁止 `hidden`/`display:none` 闪出或瞬跳；reduce-motion 压到近零但立即到达终态。`P-005` 的 200–350ms 窗口仍适用。
+
+验收补充：
+- [ ] 选中前后选项卡容器 `background`/`color` 不变，仅控件标记变化。
+- [ ] 指示器 glyph 与填充配对且 ≥3:1；不复用正文前景色。
+- [ ] 披露展开/收起有中间态且无布局闪跳；reduce-motion 立即到终态且 aria/inert 同步。
