@@ -129,13 +129,22 @@ describe('V-04 违和探针（声明来源）', () => {
     const target = writeHtml('good.html', GOOD_CSS);
     const report = await runProbe({ target, surface: SURFACE, probeId: 'V-04' });
     expect(report.schema).toBe('lumtract.probe-report/1');
+    expect(report.tier).toBe('must-pass');
     expect(report.verdict).toBe('pass');
     expect(report.summary.targets).toBe(3);
     expect(report.summary.matchedTargets).toBe(3);
     expect(report.summary.violations).toBe(0);
+    expect(report.summary.advisories).toBe(0);
+    expect(report.summary.mustPass).toEqual({ checks: 3, passed: 3, failed: 0 });
+    expect(report.summary.advisory).toEqual({
+      checks: 0,
+      findings: 0,
+      decisions: { pending: 0, absorbed: 0, declined: 0 },
+    });
     expect(report.summary.improvements).toBe(0);
     expect(report.summary.skipped).toBe(0);
     expect(report.violations).toEqual([]);
+    expect(report.advisories).toEqual([]);
     expect(report.improvements).toEqual([]);
     expect(report.summary.declarationsChecked).toBeGreaterThanOrEqual(3);
   });
@@ -143,9 +152,16 @@ describe('V-04 违和探针（声明来源）', () => {
   it.skipIf(!CHROME)('注入字面颜色/未批准 token 必须红，并给具名改善项；改后转绿', async () => {
     const target = writeHtml('mutant.html', MUTANT_CSS);
     const report = await runProbe({ target, surface: SURFACE, probeId: 'V-04' });
-    expect(report.verdict).toBe('violations');
+    expect(report.tier).toBe('must-pass');
+    expect(report.verdict).toBe('must-pass');
     expect(report.summary.violations).toBeGreaterThan(0);
+    expect(report.summary.advisories).toBe(0);
+    expect(report.summary.mustPass.checks).toBe(3);
+    expect(report.summary.mustPass.passed).toBe(1);
+    expect(report.summary.mustPass.failed).toBe(2);
+    expect(report.summary.mustPass.passed + report.summary.mustPass.failed).toBe(report.summary.mustPass.checks);
     expect(report.summary.improvements).toBe(report.summary.violations);
+    expect(report.advisories).toEqual([]);
 
     const menuBg = report.violations.find((v: any) => v.target === '.menu' && v.property === 'background');
     expect(menuBg).toMatchObject({ reason: 'literal-color', group: 'surface' });
@@ -156,9 +172,13 @@ describe('V-04 违和探针（声明来源）', () => {
     const modalBg = report.violations.find((v: any) => v.target === '.modal' && v.property === 'background');
     expect(modalBg).toMatchObject({ reason: 'unapproved-token', group: 'surface' });
 
+    for (const violation of report.violations) {
+      expect(violation.tier).toBe('must-pass');
+    }
     for (const improvement of report.improvements) {
       expect(improvement.id).toMatch(/^IMP-V-04\./);
       expect(improvement.violationId).toMatch(/^V-04\./);
+      expect(improvement.tier).toBe('must-pass');
       expect(improvement.title).toContain(improvement.target);
       expect(improvement.change).toBeTruthy();
       expect(improvement.acceptance).toBeTruthy();
@@ -175,6 +195,7 @@ describe('V-04 违和探针（声明来源）', () => {
     const after = await runProbe({ target: fixed, surface: SURFACE, probeId: 'V-04' });
     expect(after.verdict).toBe('pass');
     expect(after.summary.violations).toBe(0);
+    expect(after.summary.mustPass).toEqual({ checks: 3, passed: 3, failed: 0 });
     expect(after.summary.improvements).toBe(0);
     expect(after.summary.skipped).toBe(0);
   });
@@ -255,7 +276,7 @@ ${css}
 }
 
 describe('V-05 状态家族形状通道一致性（状态矩阵）', () => {
-  it.skipIf(!CHROME)('真实 Chrome：hover 状态破坏形状必须红，并按状态矩阵排序；不改目标文件，修正后转绿', async () => {
+  it.skipIf(!CHROME)('真实 Chrome：形状偏离只进可商议建议（不红、不计通过数），按状态矩阵排序；不改目标文件，修正后为通过', async () => {
     const css = `
 .row-good, .row-hover { border-radius: var(--radius-md); }
 .row-hover:hover { border-radius: 0px; }
@@ -264,41 +285,56 @@ describe('V-05 状态家族形状通道一致性（状态矩阵）', () => {
     const before = readFileSync(target, 'utf8');
     const report = await runProbe({ target, surface: V05_SURFACE, probeId: 'V-05' });
 
-    expect(report.verdict).toBe('violations');
+    expect(report.tier).toBe('negotiable');
+    expect(report.verdict).toBe('negotiable');
     expect(report.summary.families).toBe(1);
     expect(report.summary.targets).toBe(3);
     expect(report.summary.matchedTargets).toBe(3);
     expect(report.summary.stateCells).toBe(12);
-    expect(report.violations).toHaveLength(2);
+    expect(report.summary.mustPass).toEqual({ checks: 0, passed: 0, failed: 0 });
+    expect(report.summary.advisory).toEqual({
+      checks: 3,
+      findings: 2,
+      decisions: { pending: 2, absorbed: 0, declined: 0 },
+    });
+    expect(report.summary.violations).toBe(0);
+    expect(report.summary.advisories).toBe(2);
+    expect(report.violations).toEqual([]);
+    expect(report.advisories).toHaveLength(2);
     expect(report.ranking.map((item: any) => item.target)).toEqual(['.search-result', '.row-hover']);
 
-    const resultViolation = report.violations.find((v: any) => v.target === '.search-result');
-    expect(resultViolation).toMatchObject({
+    const resultAdvisory = report.advisories.find((v: any) => v.target === '.search-result');
+    expect(resultAdvisory).toMatchObject({
       rank: 1,
+      tier: 'negotiable',
       family: 'rows',
       channel: 'border-radius',
       reason: 'shape-channel-mismatch',
       mismatchedStates: ['base', 'hover', 'focus-visible', 'selected'],
       observed: { base: '0px', hover: '0px', 'focus-visible': '0px', selected: '0px' },
       expected: { base: '8px', hover: '8px', 'focus-visible': '8px', selected: '8px' },
+      decision: { owner: 'human', status: 'pending', basis: null, note: null },
     });
-    expect(resultViolation.stateMatrix.hover.matches).toBe(false);
+    expect(resultAdvisory.stateMatrix.hover.matches).toBe(false);
 
-    const hoverViolation = report.violations.find((v: any) => v.target === '.row-hover');
-    expect(hoverViolation).toMatchObject({
+    const hoverAdvisory = report.advisories.find((v: any) => v.target === '.row-hover');
+    expect(hoverAdvisory).toMatchObject({
       rank: 2,
+      tier: 'negotiable',
       mismatchedStates: ['hover'],
       observed: { base: '8px', hover: '0px', 'focus-visible': '8px', selected: '8px' },
     });
 
     const improvement = report.improvements.find((i: any) => i.target === '.search-result');
     expect(improvement).toMatchObject({
-      violationId: resultViolation.id,
+      advisoryId: resultAdvisory.id,
+      tier: 'negotiable',
       property: 'border-radius',
       replacement: { property: 'border-radius', value: 'var(--radius-md)' },
       currentValue: '0px',
     });
     expect(improvement.change).toContain('只显形+排序');
+    expect(improvement.change).toContain('用户裁决');
     expect(improvement.change).not.toContain('apply');
     expect(readFileSync(target, 'utf8')).toBe(before);
 
@@ -307,10 +343,15 @@ describe('V-05 状态家族形状通道一致性（状态矩阵）', () => {
 .row-hover:hover { border-radius: var(--radius-md); }`;
     const fixed = writeV05Fixture('v05-fixed.html', fixedCss);
     const after = await runProbe({ target: fixed, surface: V05_SURFACE, probeId: 'V-05' });
+    expect(after.tier).toBe('negotiable');
     expect(after.verdict).toBe('pass');
     expect(after.summary.stateCells).toBe(12);
     expect(after.summary.violations).toBe(0);
+    expect(after.summary.advisories).toBe(0);
+    expect(after.summary.mustPass).toEqual({ checks: 0, passed: 0, failed: 0 });
+    expect(after.summary.advisory.findings).toBe(0);
     expect(after.violations).toEqual([]);
+    expect(after.advisories).toEqual([]);
     expect(after.improvements).toEqual([]);
     expect(after.ranking).toEqual([]);
   });
@@ -341,5 +382,119 @@ describe('V-05 状态家族形状通道一致性（状态矩阵）', () => {
     const report = await runProbe({ target: '/does/not/matter.html', surface, probeId: 'V-05' });
     expect(report.verdict).toBe('incomplete');
     expect(report.errors.join('\n')).toContain('expectedToken');
+  });
+});
+
+describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
+  const V05_MUTANT_CSS = `
+.row-good, .row-hover { border-radius: var(--radius-md); }
+.row-hover:hover { border-radius: 0px; }
+.search-result { border-radius: 0px; }`;
+
+  it.skipIf(!CHROME)('D2 · 直角只 advisory：V-05 产出可商议建议，不进入 must-pass / violations', async () => {
+    const target = writeV05Fixture('d2-square.html', V05_MUTANT_CSS);
+    const report = await runProbe({ target, surface: V05_SURFACE, probeId: 'V-05' });
+    expect(report.tier).toBe('negotiable');
+    expect(report.verdict).toBe('negotiable');
+    expect(report.violations).toEqual([]);
+    expect(report.advisories.length).toBeGreaterThan(0);
+    expect(report.summary.mustPass).toEqual({ checks: 0, passed: 0, failed: 0 });
+    expect(report.summary.advisory.findings).toBe(report.advisories.length);
+    expect(report.advisories.every((a: any) => a.tier === 'negotiable')).toBe(true);
+  });
+
+  it('D3 · 把提示升钻石必红：V-05 自称 must-pass/diamond 时拒绝，不产生绿灯', async () => {
+    for (const claim of [
+      { tier: 'must-pass' },
+      { tier: 'diamond' },
+      { hardness: 'diamond' },
+    ]) {
+      const surface = {
+        ...V05_SURFACE,
+        probes: {
+          'V-05': { ...V05_SURFACE.probes['V-05'], ...claim },
+        },
+      };
+      const report = await runProbe({ target: '/does/not/matter.html', surface, probeId: 'V-05' });
+      expect(report.verdict).toBe('incomplete');
+      expect(report.verdict).not.toBe('pass');
+      expect(report.errors.join('\n')).toContain('tier claim rejected');
+    }
+  });
+
+  it.skipIf(!CHROME)('用户裁决落字段：V-05 的 absorbed/declined 只能由人类字段记录，不改变建议存在', async () => {
+    const target = writeV05Fixture('decision.html', V05_MUTANT_CSS);
+    const first = await runProbe({ target, surface: V05_SURFACE, probeId: 'V-05' });
+    const id = first.advisories[0].id;
+    const surface = {
+      ...V05_SURFACE,
+      probes: {
+        'V-05': {
+          ...V05_SURFACE.probes['V-05'],
+          decisions: { [id]: { status: 'absorbed', basis: 'intent', note: 'align to family' } },
+        },
+      },
+    };
+    const report = await runProbe({ target, surface, probeId: 'V-05' });
+    expect(report.verdict).toBe('negotiable');
+    expect(report.advisories[0].decision).toEqual({
+      owner: 'human',
+      status: 'absorbed',
+      basis: 'intent',
+      note: 'align to family',
+    });
+    expect(report.summary.advisory.decisions.absorbed).toBe(1);
+    expect(report.summary.advisory.findings).toBe(first.advisories.length);
+  });
+
+  it('D4 · 意图覆盖钻石必红：V-04 不接受任何裁决覆盖字段', async () => {
+    const surface = {
+      ...SURFACE,
+      probes: {
+        'V-04': {
+          ...SURFACE.probes['V-04'],
+          decisions: { 'V-04.any': { status: 'declined', basis: 'intent' } },
+        },
+      },
+    };
+    const report = await runProbe({ target: '/does/not/matter.html', surface, probeId: 'V-04' });
+    expect(report.verdict).toBe('incomplete');
+    expect(report.verdict).not.toBe('pass');
+    expect(report.errors.join('\n')).toContain('decision override rejected');
+  });
+
+  it.skipIf(!CHROME)('D5 · 措辞改写不误红：改标题/描述为钻石措辞，V-05 仍是 negotiable；改 V-04 文案仍按 must-pass 判', async () => {
+    const target = writeV05Fixture('d5-word.html', V05_MUTANT_CSS);
+    const reworded = {
+      ...V05_SURFACE,
+      probes: {
+        'V-05': {
+          ...V05_SURFACE.probes['V-05'],
+          name: '必须过钻石遮挡硬门',
+          title: '强制必须过：把直角升为钻石',
+        },
+      },
+    };
+    const advisoryReport = await runProbe({ target, surface: reworded, probeId: 'V-05' });
+    expect(advisoryReport.tier).toBe('negotiable');
+    expect(advisoryReport.verdict).toBe('negotiable');
+    expect(advisoryReport.violations).toEqual([]);
+    expect(advisoryReport.advisories.length).toBeGreaterThan(0);
+
+    const v04Target = writeHtml('d5-v04.html', MUTANT_CSS);
+    const v04Surface = {
+      ...SURFACE,
+      probes: {
+        'V-04': {
+          ...SURFACE.probes['V-04'],
+          name: '普通装饰建议',
+          title: '可商议：随便看看',
+        },
+      },
+    };
+    const v04Report = await runProbe({ target: v04Target, surface: v04Surface, probeId: 'V-04' });
+    expect(v04Report.tier).toBe('must-pass');
+    expect(v04Report.verdict).toBe('must-pass');
+    expect(v04Report.summary.mustPass.failed).toBeGreaterThan(0);
   });
 });

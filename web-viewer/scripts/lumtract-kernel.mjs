@@ -118,17 +118,21 @@ async function main() {
     const text = JSON.stringify(report, null, 2) + '\n';
     if (flags.out) {
       writeOut(flags.out, text);
+      const mustPass = report.summary?.mustPass || { checks: 0, passed: 0, failed: 0 };
       console.log(
-        `${report.probe?.id || flags.probe} → ${report.verdict}（目标 ${report.summary.matchedTargets}/${report.summary.targets}，违和 ${report.summary.violations}，具名改善 ${report.summary.improvements}）`,
+        `${report.probe?.id || flags.probe} → ${report.verdict}（档 ${report.tier ?? '-'}，目标 ${report.summary.matchedTargets}/${report.summary.targets}，必须过 ${mustPass.passed}/${mustPass.checks}，可商议 ${report.summary.advisories ?? 0}，具名建议 ${report.summary.improvements}）`,
       );
       if (report.errors?.length) console.log(`原因：${report.errors.join('；')}`);
+      for (const advisory of report.advisories || []) {
+        console.log(`  ${advisory.id} [可商议/${advisory.decision?.status || 'pending'}]  ${advisory.summary}`);
+      }
       for (const improvement of report.improvements || []) {
         console.log(`  ${improvement.id}  ${improvement.change}`);
       }
     } else {
       process.stdout.write(text);
     }
-    if (report.verdict === 'violations') process.exitCode = 1;
+    if (report.verdict === 'must-pass') process.exitCode = 1;
     else if (report.verdict === 'incomplete') process.exitCode = 2;
     return;
   }

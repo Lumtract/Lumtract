@@ -26,6 +26,11 @@ const ROOT = parseCssVars(CSS, ':root {');
 const LIGHT = parseCssVars(CSS, "[data-theme='light']");
 const DARK = parseCssVars(CSS, "[data-theme='dark']");
 
+/** 钻石门的通过判定；单列出来让反例也能直接验证同一判据。 */
+function survivalPass(actual: number, need: number, cmp: '>=' | '<=' | '>') {
+  return cmp === '>=' ? actual >= need : cmp === '<=' ? actual <= need : actual > need;
+}
+
 /** 断言失败的措辞：必须指出违反了哪条约束 */
 function survival(
   name: string,
@@ -34,8 +39,7 @@ function survival(
   cmp: '>=' | '<=' | '>',
   constraint: string,
 ) {
-  const pass =
-    cmp === '>=' ? actual >= need : cmp === '<=' ? actual <= need : actual > need;
+  const pass = survivalPass(actual, need, cmp);
   it(`${name} — [${constraint}]`, () => {
     expect(
       pass,
@@ -112,6 +116,19 @@ describe('二 · 被遮蔽处仍可读（[PHYS: P-014] 与 P-001 的边界）', 
 
   check(DARK, '夜');
   check(LIGHT, '昼');
+});
+
+describe('D1 · 遮挡必红（沿既有钻石门）', () => {
+  it('遮挡后正文跌破 4.5:1 时，同一 survival 判据必须返回失败（反例）', () => {
+    const surface = '#808080';
+    const veil = '#000000';
+    const alpha = 0.9;
+    const covered = composite(veil, surface, alpha);
+    const fg = composite(veil, DARK['--text-1'], alpha);
+    const ratio = contrastRatio(fg, covered);
+    expect(ratio).toBeLessThan(4.5);
+    expect(survivalPass(ratio, 4.5, '>=')).toBe(false);
+  });
 });
 
 describe('三 · 时间窗口', () => {

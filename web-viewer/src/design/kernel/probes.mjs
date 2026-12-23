@@ -2,15 +2,17 @@
  * Lumtract · 目标探针（真实 Chrome）
  *
  * 活门：
- * - V-04「菜单/弹层硬改底色」：读取目标页面里显式声明的菜单/弹层容器，
- *   检查 CSS 声明中 background / border* / box-shadow 是否只引用声明 token。
- * - V-05「同类状态家族的形状通道一致性」：读目标页 selectors 的
- *   base / hover / focus-visible / selected 状态矩阵，检查 border-radius
- *   是否等于家族声明 token；只显形+排序，不改目标文件。
+ * - V-04「菜单/弹层硬改底色」：必须过档（must-pass）。读取目标页面里显式声明的
+ *   菜单/弹层容器，检查 CSS 声明中 background / border* / box-shadow 是否只引用
+ *   声明 token；未过时报告 verdict=must-pass，不接受意图/品味裁决覆盖。
+ * - V-05「同类状态家族的形状通道一致性」：可商议档（negotiable）。读目标页
+ *   selectors 的 base / hover / focus-visible / selected 状态矩阵，检查
+ *   border-radius 是否等于家族声明 token；只显形+排序，输出独立 advisories
+ *   与 decision 字段，不计入必须过通过数，不改目标文件。
  *
  * 边界：
  * - 不是新审计层；复用 kernel 的 active surface 声明与目标浏览器能力。
- * - 探针只报「声明来源」违和，不评品味、不代签、不改 DSH 契约包状态。
+ * - 档位固定、按结构判定：不能把可商议提示自称 must-pass/diamond；措辞不改判。
  * - 缺 Chrome、缺探针绑定、目标 selector 不存在时 → incomplete，不冒充 pass。
  */
 import fs from 'node:fs';
@@ -23,6 +25,16 @@ import { KERNEL_VERSION } from './spec.mjs';
 
 export const PROBE_REPORT_SCHEMA = 'lumtract.probe-report/1';
 export const SUPPORTED_PROBES = ['V-04', 'V-05'];
+export const PROBE_TIERS = Object.freeze({
+  'V-04': 'must-pass',
+  'V-05': 'negotiable',
+});
+const TIER_ALIASES = Object.freeze({
+  diamond: 'must-pass',
+  'must-pass': 'must-pass',
+  advisory: 'negotiable',
+  negotiable: 'negotiable',
+});
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -407,10 +419,75 @@ function replaceColorValue(value, token) {
   return replacement;
 }
 
+
+/**
+ * 分档不靠措辞：V-04 = 必须过（must-pass），V-05 = 可商议（negotiable）。
+ * 探针/SDK 只能遵守固定档位，不能自称钻石；必须过也不接受意图/品味裁决覆盖。
+ */
+function assertTierContract(config, probeId) {
+  const tier = PROBE_TIERS[probeId];
+  if (!tier) fail(`probe has no fixed tier: ${probeId}`);
+  const claimedRaw = config?.tier ?? config?.hardness;
+  if (claimedRaw !== undefined) {
+    const claimed = TIER_ALIASES[String(claimedRaw)];
+    if (!claimed) fail(`unknown tier claim: ${probeId} -> ${JSON.stringify(claimedRaw)}`);
+    if (claimed !== tier) {
+      fail(`tier claim rejected: ${probeId} is fixed ${tier}; cannot be declared ${JSON.stringify(claimedRaw)}`);
+    }
+  }
+  if (tier === 'must-pass' && config?.decisions !== undefined) {
+    const decisions = config.decisions;
+    if (!decisions || typeof decisions !== 'object' || Array.isArray(decisions)) {
+      fail(`decision override rejected: ${probeId} is must-pass; decisions must not be declared`);
+    }
+    if (Object.keys(decisions).length > 0) {
+      fail(`decision override rejected: ${probeId} is must-pass; intent/taste ruling cannot override diamond`);
+    }
+  }
+  return tier;
+}
+
+function normalizeDecisions(config, probeId, tier) {
+  if (tier === 'must-pass') return {};
+  if (config.decisions === undefined) return {};
+  if (!config.decisions || typeof config.decisions !== 'object' || Array.isArray(config.decisions)) {
+    fail(`surface.probes.${probeId}.decisions must be an object keyed by advisory id`);
+  }
+  const normalized = {};
+  for (const [id, raw] of Object.entries(config.decisions)) {
+    if (!id.trim()) fail(`surface.probes.${probeId}.decisions has an empty advisory id`);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      fail(`surface.probes.${probeId}.decisions.${id} must be an object`);
+    }
+    const status = raw.status ?? 'pending';
+    if (!['pending', 'absorbed', 'declined'].includes(status)) {
+      fail(`surface.probes.${probeId}.decisions.${id}.status must be pending|absorbed|declined`);
+    }
+    const basis = raw.basis ?? null;
+    if (basis !== null && !['intent', 'taste', 'unspecified'].includes(basis)) {
+      fail(`surface.probes.${probeId}.decisions.${id}.basis must be intent|taste|unspecified`);
+    }
+    normalized[id] = {
+      owner: 'human',
+      status,
+      basis,
+      note: typeof raw.note === 'string' ? raw.note : null,
+    };
+  }
+  return normalized;
+}
+
+function decisionFor(decisions, advisoryId) {
+  return decisions[advisoryId]
+    ? { ...decisions[advisoryId] }
+    : { owner: 'human', status: 'pending', basis: null, note: null };
+}
+
 function normalizeConfig(surface, probeId) {
   if (!SUPPORTED_PROBES.includes(probeId)) fail(`unsupported probe: ${probeId} (supported: ${SUPPORTED_PROBES.join(', ')})`);
   const config = surface?.probes?.[probeId];
   if (!config || typeof config !== 'object') fail(`probe config missing: surface.probes.${probeId}`);
+  const tier = assertTierContract(config, probeId);
   if (!Array.isArray(config.targets) || config.targets.length === 0 || config.targets.some((x) => typeof x !== 'string' || !x.trim())) {
     fail(`surface.probes.${probeId}.targets must be a non-empty string array`);
   }
@@ -427,9 +504,11 @@ function normalizeConfig(surface, probeId) {
   }
   return {
     id: probeId,
+    tier,
     name: config.name || probeId,
     title: config.title || '',
     targets: config.targets.map((x) => x.trim()),
+    decisions: normalizeDecisions(config, probeId, tier),
     allowedTokens,
     preferredTokens: Object.fromEntries(
       ['surface', 'border', 'shadow'].map((group) => [group, preferredTokens[group] || allowedTokens[group][0]]),
@@ -445,18 +524,24 @@ function incompleteReport({ probe, surface, targetArg, targetSha, errors, missin
     probe: probe || null,
     target: targetArg,
     target_sha256: targetSha ?? null,
+    tier: probe?.tier ?? null,
     verdict: 'incomplete',
     summary: {
       targets: probe?.targets?.length ?? probe?.targetCount ?? 0,
       matchedTargets: 0,
       declarationsChecked: 0,
+      checks: 0,
+      mustPass: { checks: 0, passed: 0, failed: 0 },
+      advisory: { checks: 0, findings: 0, decisions: { pending: 0, absorbed: 0, declined: 0 } },
       violations: 0,
+      advisories: 0,
       improvements: 0,
       skipped: Math.max(1, missingSelectors.length),
     },
     errors: [...errors],
     missingSelectors,
     violations: [],
+    advisories: [],
     improvements: [],
   };
 }
@@ -470,6 +555,7 @@ function normalizeV05Config(surface, probeId) {
   }
   const config = surface?.probes?.[probeId];
   if (!config || typeof config !== 'object') fail(`probe config missing: surface.probes.${probeId}`);
+  const tier = assertTierContract(config, probeId);
   if (!Array.isArray(config.families) || config.families.length === 0) {
     fail(`surface.probes.${probeId}.families must be a non-empty array`);
   }
@@ -515,10 +601,12 @@ function normalizeV05Config(surface, probeId) {
   });
   return {
     id: probeId,
+    tier,
     name: config.name || probeId,
     title: config.title || '',
     prepare: normalizedPrepare,
     families,
+    decisions: normalizeDecisions(config, probeId, tier),
     targetCount: families.reduce((total, family) => total + family.selectors.length, 0),
   };
 }
@@ -671,7 +759,7 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
     const { root } = await page.send('DOM.getDocument');
     const tokenCache = new Map();
     const families = [];
-    const violations = [];
+    const advisories = [];
     let stateCells = 0;
 
     for (const family of probe.families) {
@@ -729,7 +817,7 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
         const selectorReport = {
           selector,
           matchedElements: nodeIds.length,
-          status: mismatchedStates.length > 0 ? 'violations' : 'pass',
+          status: mismatchedStates.length > 0 ? 'advisory' : 'consistent',
           mismatchedStates,
           matrix,
         };
@@ -739,10 +827,12 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
           const signature = sha256([
             probeId, family.id, selector, family.shapeChannel, expected.corners.join(' '), mismatchedStates.join(','),
           ].join('|')).slice(0, 8);
+          const advisoryId = `V-05.${signature}`;
           const observedAtPriority = observed[mismatchedStates.includes('hover') ? 'hover' : mismatchedStates[0]];
-          violations.push({
-            id: `V-05.${signature}`,
+          advisories.push({
+            id: advisoryId,
             probe: probeId,
+            tier: probe.tier,
             family: family.id,
             target: selector,
             channel: family.shapeChannel,
@@ -754,13 +844,23 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
             matchedElements: nodeIds.length,
             stateMatrix: matrix,
             summary: `${selector} 在 ${mismatchedStates.join('/')} 状态为 ${observedAtPriority}，偏离 ${family.id} 预期 ${expected.shape}（${expected.token}）`,
+            decision: decisionFor(probe.decisions, advisoryId),
           });
         }
       }
       families.push(familyReport);
     }
 
-    violations.sort((a, b) => {
+    const advisoryIds = new Set(advisories.map((advisory) => advisory.id));
+    const unknownDecisionIds = Object.keys(probe.decisions).filter((id) => !advisoryIds.has(id));
+    if (unknownDecisionIds.length > 0) {
+      return incompleteReport({
+        probe, surface, targetArg, targetSha,
+        errors: [`unknown advisory decision id: ${unknownDecisionIds.join(', ')}`],
+      });
+    }
+
+    advisories.sort((a, b) => {
       const hoverDelta = Number(b.mismatchedStates.includes('hover')) - Number(a.mismatchedStates.includes('hover'));
       if (hoverDelta !== 0) return hoverDelta;
       const stateDelta = b.mismatchedStates.length - a.mismatchedStates.length;
@@ -769,26 +869,33 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       if (populationDelta !== 0) return populationDelta;
       return `${a.family}|${a.target}`.localeCompare(`${b.family}|${b.target}`);
     });
-    violations.forEach((violation, index) => { violation.rank = index + 1; });
+    advisories.forEach((advisory, index) => { advisory.rank = index + 1; });
 
     const familyById = new Map(probe.families.map((family) => [family.id, family]));
-    const improvements = violations.map((violation) => {
-      const family = familyById.get(violation.family);
-      const expected = familyReportExpected(families, violation.family);
+    const improvements = advisories.map((advisory) => {
+      const family = familyById.get(advisory.family);
+      const expected = familyReportExpected(families, advisory.family);
       return {
-        id: `IMP-${violation.id}`,
-        violationId: violation.id,
-        probe: violation.probe,
-        title: `${violation.target} 的 border-radius 对齐 ${family.expectedToken}`,
-        target: violation.target,
-        family: violation.family,
+        id: `IMP-${advisory.id}`,
+        advisoryId: advisory.id,
+        probe: advisory.probe,
+        tier: probe.tier,
+        title: `${advisory.target} 的 border-radius 对齐 ${family.expectedToken}`,
+        target: advisory.target,
+        family: advisory.family,
         property: family.shapeChannel,
-        currentValue: violation.observedAtPriority,
+        currentValue: advisory.observedAtPriority,
         replacement: { property: family.shapeChannel, value: `var(${family.expectedToken})` },
-        change: `将 ${violation.target} 的 border-radius（${violation.mismatchedStates.join('/')} 状态：${violation.observedAtPriority}）对齐到 var(${family.expectedToken})（${expected.shape}）；V-05 只显形+排序，不改目标文件`,
-        acceptance: `同一探针在修改后的目标重跑：${violation.target} 在 ${family.states.join('/')} 的状态矩阵全部等于 ${expected.shape}，且不再偏离 ${family.id}`,
+        change: `将 ${advisory.target} 的 border-radius（${advisory.mismatchedStates.join('/')} 状态：${advisory.observedAtPriority}）对齐到 var(${family.expectedToken})（${expected.shape}）；V-05 只显形+排序，不改目标文件；是否吸收由用户裁决`,
+        acceptance: `同一探针在修改后的目标重跑：${advisory.target} 在 ${family.states.join('/')} 的状态矩阵全部等于 ${expected.shape}，且不再偏离 ${family.id}`,
       };
     });
+
+    const decisionCounts = advisories.reduce((counts, advisory) => {
+      const status = advisory.decision?.status ?? 'pending';
+      counts[status] = (counts[status] || 0) + 1;
+      return counts;
+    }, { pending: 0, absorbed: 0, declined: 0 });
 
     const pageErrors = [...new Set(page.errors || [])].sort();
     return {
@@ -797,6 +904,7 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       surface: { id: surface?.id ?? null, version: surface?.version ?? null },
       probe: {
         id: probe.id,
+        tier: probe.tier,
         name: probe.name,
         title: probe.title,
         prepare: probe.prepare,
@@ -804,14 +912,23 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       },
       target: targetArg,
       target_sha256: targetSha,
-      verdict: violations.length > 0 ? 'violations' : 'pass',
+      tier: probe.tier,
+      verdict: advisories.length > 0 ? 'negotiable' : 'pass',
       summary: {
         families: probe.families.length,
         targets: probe.targetCount,
         matchedTargets: selectorEntries.length,
         declarationsChecked: stateCells,
         stateCells,
-        violations: violations.length,
+        checks: selectorEntries.length,
+        mustPass: { checks: 0, passed: 0, failed: 0 },
+        advisory: {
+          checks: selectorEntries.length,
+          findings: advisories.length,
+          decisions: decisionCounts,
+        },
+        violations: 0,
+        advisories: advisories.length,
         improvements: improvements.length,
         skipped: 0,
       },
@@ -819,15 +936,18 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       missingSelectors: [],
       pageErrors,
       families,
-      ranking: violations.map((violation) => ({
-        rank: violation.rank,
-        id: violation.id,
-        family: violation.family,
-        target: violation.target,
-        mismatchedStates: violation.mismatchedStates,
-        observedAtPriority: violation.observedAtPriority,
+      ranking: advisories.map((advisory) => ({
+        rank: advisory.rank,
+        id: advisory.id,
+        tier: advisory.tier,
+        family: advisory.family,
+        target: advisory.target,
+        mismatchedStates: advisory.mismatchedStates,
+        observedAtPriority: advisory.observedAtPriority,
+        decision: advisory.decision.status,
       })),
-      violations,
+      violations: [],
+      advisories,
       improvements,
     };
   } catch (error) {
@@ -909,6 +1029,7 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
         violations.push({
           id: `V-04.${signature}`,
           probe: probe.id,
+          tier: probe.tier,
           target: targetInfo.selector,
           ruleSelector: declaration.ruleSelector,
           source: declaration.source,
@@ -928,6 +1049,10 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
     violations.sort((a, b) => (
       `${a.target}|${a.ruleSelector}|${a.property}|${a.value}`.localeCompare(`${b.target}|${b.ruleSelector}|${b.property}|${b.value}`)
     ));
+    const failedTargetSet = new Set(violations.map((violation) => violation.target));
+    const targetCount = extraction.targets.length;
+    const failedTargets = extraction.targets.filter((targetInfo) => failedTargetSet.has(targetInfo.selector)).length;
+    const passedTargets = targetCount - failedTargets;
 
     const improvements = violations.map((violation) => {
       const token = probe.preferredTokens[violation.group];
@@ -939,6 +1064,7 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
         id: `IMP-${violation.id}`,
         violationId: violation.id,
         probe: violation.probe,
+        tier: probe.tier,
         title,
         target: violation.target,
         ruleSelector: violation.ruleSelector,
@@ -957,6 +1083,7 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
       surface: { id: surface?.id ?? null, version: surface?.version ?? null },
       probe: {
         id: probe.id,
+        tier: probe.tier,
         name: probe.name,
         title: probe.title,
         targets: probe.targets,
@@ -965,12 +1092,25 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
       },
       target: targetArg,
       target_sha256: targetSha,
-      verdict: violations.length > 0 ? 'violations' : 'pass',
+      tier: probe.tier,
+      verdict: violations.length > 0 ? 'must-pass' : 'pass',
       summary: {
         targets: probe.targets.length,
         matchedTargets: extraction.targets.length,
         declarationsChecked,
+        checks: targetCount,
+        mustPass: {
+          checks: targetCount,
+          passed: passedTargets,
+          failed: failedTargets,
+        },
+        advisory: {
+          checks: 0,
+          findings: 0,
+          decisions: { pending: 0, absorbed: 0, declined: 0 },
+        },
         violations: violations.length,
+        advisories: 0,
         improvements: improvements.length,
         skipped: 0,
       },
@@ -980,6 +1120,7 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
       rulesScanned: extraction.rulesScanned,
       sheetErrors: extraction.sheetErrors || [],
       violations,
+      advisories: [],
       improvements,
     };
   } catch (error) {
