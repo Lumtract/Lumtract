@@ -271,3 +271,22 @@ const state = disabled
 - [ ] 可聚焦元素四边焦点环完整可见（环矩形位于所有非滚动裁剪祖先的通道内），浅色/深色主题一致。
 - [ ] 非滚动裁剪容器带 `data-focus-clip` 时生成 `overflow: clip` + `overflow-clip-margin: var(--focus-ring-reach)`；闭合 disclosure 仍裁切且不泄漏。
 - [ ] 自动化测试枚举可见可聚焦元素的裁剪祖先并计算几何交集，零违规；包含“其他”展开输入等动态披露场景。
+
+---
+
+## 16. IX-13 可视定位与同地选择（候选，待人类签署）
+
+> 本节对应 `taste/principles.json` 的 T-016，为 **candidate**；人类签署前只作推导参照，不覆盖约束库。依据：P-009 菲茨定律、P-010 热区边界、P-021 识别优于回忆。参考：Material 3 Navigation rail / List、Apple HIG Sidebar、VS Code minimap / overview ruler、Chrome `::scroll-marker` 的可见性与可访问性方向。生成式求解：`resolveAcquisitionIndex({ distancePx, targetWidthPx }) → indexBits`（ID = log2(D/W + 1)，只作同界面比较，不伪造毫秒）。由 `kernel/spec.mjs` 的 `compileSurface` 对声明 traits 的 surface 做消费闭合检查。
+
+- **可见定位面本身是选择入口（同地选择）**：密集信息里的刻度、索引、列表项必须原位可点击/可拖动；禁止只做装饰轨道，把选择推给远处的“目录/概览”按钮再二次定位。指针行程（`resolveAcquisitionIndex`）是 2–3 个方案时的一等比较指标；不得用缩小热区换取视觉密度。
+- **热区与视觉尺寸分离**：视觉标记可以窄（如 12–16px 轨道），但命中 strip 必须达到 P-010 热区；相邻标记中心距小于热区时合并为 cluster（一个可聚焦/可点击节点），避免热区互相覆盖或过密不可点。
+- **展开列表贴近 active 锚点**：hover/focus 展开的目录/索引以当前 active 标记或指针附近的轨道为锚，零缝隙贴近锚点；打开后指针从锚点移动到列表项不得穿越大片空白。列表不在打开后重新定位；关闭/宽度变化才重算。
+- **双通道可达**：轨道上的每个真实锚点必须是可聚焦按钮（roving tabindex、`aria-current="step"` / 语义化标签），键盘可逐个到达并在列表内同步高亮；hover 展开不是唯一入口（键盘 focus 同样展开，且支持 Esc 收起）。小屏（<900）保留可见的目录入口作为键盘/触摸路径，不强迫精确定位窄轨道。
+
+验收补充：
+- [ ] 桌面宽屏下每个可见轨道锚点原地可点击，命中面积 ≥44×44px；点击后内容定位到对应回合，active 状态同步。
+- [ ] 相邻锚点间距 <44px 时合并为 cluster 并保持单个可操作节点；cluster 可展开共同目录。
+- [ ] hover/focus 在轨道锚点旁零缝隙展开紧凑目录；目录内 active 行高亮；从锚点移动到列表项的路径距离 ≤ 列表高度 + 一个热区，不经过远处入口。
+- [ ] 目录打开后内容/视口变化不重算位置；关闭、resize 或展开另一个锚点时才重定位。
+- [ ] 轨道锚点为真实可聚焦按钮，支持 Tab/方向键、`aria-current="step"`、Esc 收起；桌面不保留重复的 header 目录入口，小屏保留。
+- [ ] 求解/审查报告包含每个声明 `positioned-selection` + `dense-list` 的 surface 的 `resolveAcquisitionIndex` 对比数据与约束消费闭合结果。

@@ -391,6 +391,50 @@
       "revisit_on": "出现新的外观/主题平台规范，或同一主题出现组件级主题补丁时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-016",
+      "rule": "同地选择与指针行程优先：密集信息里可见的刻度/索引/列表项必须原地可点击，鼠标/指针不必先移动到远方入口再二次定位；展开的密集选择列表贴近当前目标、指针或 active 锚点，热区与视觉尺寸分离以保证热区达标。",
+      "trigger": "对话定位刻度、目录、索引、密集列表与任何需要先打开再选择的浮层",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-009",
+          "P-010",
+          "P-021"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#16-ix-13-可视定位与同地选择候选",
+          "web-viewer/public/docs/adrs/ADR-0010-derivation-kernel-v2.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveAcquisitionIndex"
+        },
+        {
+          "kind": "contract",
+          "ref": "IX-13"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/pointer-locality.mjs"
+        }
+      ],
+      "counterexample": "目标数量极少（2–3 个）且天然位于视口一侧的简单切换不要求常驻轨道；键盘命令面板/搜索可作为并行的快速路径，但不能成为鼠标选择的唯一入口；不可用缩小热区换取视觉密度。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "出现新的概览/轨道/导航规范，或 P-009 指标口径修订时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
     }
   ]
 }

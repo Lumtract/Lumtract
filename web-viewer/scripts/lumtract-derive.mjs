@@ -36,6 +36,10 @@ const SOURCE_FILES = [
   'web-viewer/public/docs/whitepaper/index.md',
   'web-viewer/src/design/tokens.ts',
   'web-viewer/src/design/lumtact-tokens.css',
+  'web-viewer/src/design/kernel/solvers.mjs',
+  'web-viewer/src/design/kernel/spec.mjs',
+  'web-viewer/src/design/kernel/spec/traits.json',
+  'web-viewer/src/design/kernel/verifier.mjs',
 ];
 const VERSION_KEYS = ['philosophy', 'constraints', 'constraints_navigation', 'derivation', 'tokens'];
 

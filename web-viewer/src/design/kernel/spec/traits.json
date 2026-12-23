@@ -1,0 +1,37 @@
+{
+  "schema": "lumtract.traits/1",
+  "version": "1.0.0",
+  "description": "Traits 是表面与约束之间的适用性路由。当前只收录有真实 surface 消费者或测试覆盖的组合；新增 trait 必须同时新增 surface 声明与验证义务。",
+  "traits": {
+    "positioned-selection": {
+      "title": "可视定位面选择",
+      "description": "用户在密集可视定位面上直接点击或拖动来选目标（刻度、目录、索引）。",
+      "constraints": ["P-009", "P-010", "P-021"],
+      "notes": "选择目标必须原位可点、热区达标、选项可见可识别，禁止先到远处入口再二次定位。"
+    },
+    "dense-list": {
+      "title": "密集列表",
+      "description": "一屏内呈现多条可比较条目的列表或目录。",
+      "constraints": ["P-009", "P-010", "P-021"],
+      "notes": "条目本身是选择面；hover/focus 展开时保持原地，不把选择成本转嫁给远距入口。"
+    },
+    "overlay-pane": {
+      "title": "覆盖式面板",
+      "description": "覆盖在主内容之上、需要临时或半常驻聚焦的面板（modal sheet / drawer / popover）。",
+      "constraints": ["P-010", "P-017", "N-014", "N-021"],
+      "notes": "必须有可见关闭、显式退出路径、单一焦点域与关闭后的焦点归还。"
+    },
+    "focus-field": {
+      "title": "可聚焦输入/控件",
+      "description": "键盘或指针可聚焦、会显示焦点指示并可能位于裁剪容器中的元素。",
+      "constraints": ["P-001", "P-010", "N-021"],
+      "notes": "焦点可见且不被裁剪、不被遮挡，焦点指示不改变宿主几何。"
+    },
+    "disclosure": {
+      "title": "披露/展开收起",
+      "description": "展开新增行、折叠块、面板或列表片段的行为。",
+      "constraints": ["P-005", "R-005", "L-004"],
+      "notes": "动效在 200–350ms 窗口内、减少动态时近零且立即到达终态、动效不得引起布局跳动。"
+    }
+  }
+}

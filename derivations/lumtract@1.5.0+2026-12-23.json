@@ -1,0 +1,888 @@
+{
+  "schema": "lumtract.derivation-snapshot/1",
+  "id": "lumtract@1.5.0+2026-12-23",
+  "theme": "lumtract",
+  "version": "1.5.0",
+  "derived_at": "2026-12-23",
+  "status": "active",
+  "supersedes": "lumtract@1.4.0+2026-12-23",
+  "parents": [
+    "lumtract@1.0.0+2026-12-20",
+    "lumtract@1.1.0+2026-12-20",
+    "lumtract@1.2.0+2026-12-20",
+    "lumtract@1.3.0+2026-12-22",
+    "lumtract@1.4.0+2026-12-23"
+  ],
+  "role": "判例（precedent）：只作新主题设计的参照，不是约束源；新主题仍须从当前约束库重新推导。",
+  "inputs": {
+    "philosophy": "10.0.0-alpha",
+    "constraints": "10.7.0",
+    "constraints_navigation": "10.4.0",
+    "derivation": "10.5.0",
+    "tokens": "10.0.2-alpha",
+    "sources_sha256": {
+      "web-viewer/public/docs/philosophy.md": "3bea6eb166bce9faf2ecf2eb8491127c057b9ea80e3a672ef666402861cf7161",
+      "web-viewer/public/docs/constraints.md": "a14d0cde4bd440b749125393da9c54d06f634364ae80b18fc039db197233a59d",
+      "web-viewer/public/docs/constraints-navigation.md": "e90cef7feb2e63875791f10f1f067ee48a467c4b861f2ff8f66b746f4d514831",
+      "web-viewer/public/docs/derivation.md": "cd6ede1da24d7821dcf3ec3c827dd18619368a01e99ef73d95e11eb35696031c",
+      "web-viewer/public/docs/archive.md": "1fee98a36dbffb5baa02dd8f0834967b94d984572c3962bcb0680f66d38810b4",
+      "web-viewer/public/docs/whitepaper/index.md": "2f8e918f7bc5c3b0dedc7828cf4ec4b6a03a0c7a86358a877f437512ed1b227f",
+      "web-viewer/src/design/tokens.ts": "6ffe60541031819fd5f1ed37ef863f1e49a64a68f9a39d9c6c85cf6efe821a5c",
+      "web-viewer/src/design/lumtact-tokens.css": "25be5463f850e5e83a213f483241d1184665f7a219921b0685f070588d021769",
+      "web-viewer/src/design/kernel/solvers.mjs": "f5560bce871f53b1a7233649566493006f7e1220525712c6adbc416b322564b7",
+      "web-viewer/src/design/kernel/spec.mjs": "8f8d0ed167bc0b02e652116cd10b7e3534fe117b4e67080495b9222335cc9b20",
+      "web-viewer/src/design/kernel/spec/traits.json": "6470bd6f072347fca0a19f525f50d73b87d0a2831b3f51d8434d3a710a2af000",
+      "web-viewer/src/design/kernel/verifier.mjs": "77dd842ae6e6abf2407471749e83794d84f0fc068c2641d6ba2e0e65f27c74bc"
+    }
+  },
+  "purpose": {
+    "statement": "Lumtract 用户在 Web 浏览器中，需要以可视化的方式理解复杂的 DAG 数据结构，以达成快速理解系统拓扑与排查故障的价值。",
+    "status": "待验证（需与真实用户对齐）",
+    "weights": [
+      {
+        "constraint": "P-001",
+        "label": "韦伯阈值",
+        "weight": "高",
+        "reason": "密集节点需清晰层级"
+      },
+      {
+        "constraint": "P-003",
+        "label": "同时对比",
+        "weight": "高",
+        "reason": "深色背景上强调色需显著"
+      },
+      {
+        "constraint": "P-004",
+        "label": "响应延迟上限",
+        "weight": "高",
+        "reason": "首次可感反馈须 ≤100ms（[ENG] 上线门禁）"
+      },
+      {
+        "constraint": "D-004",
+        "label": "OLED 节能",
+        "weight": "中高",
+        "reason": "暗室监控子场景权重高"
+      },
+      {
+        "constraint": "D-006",
+        "label": "暗环境视觉对比",
+        "weight": "中高",
+        "reason": "发光节点与深色背景的对比"
+      },
+      {
+        "constraint": "P-010",
+        "label": "热区 ≥ 44px",
+        "weight": "高",
+        "reason": "移动端触摸准确性优先"
+      },
+      {
+        "constraint": "R-001",
+        "label": "并发上限",
+        "weight": "中",
+        "reason": "呼吸节奏由物理引擎控制"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "4.1.1",
+      "question": "背景色取什么值？",
+      "context": "目的激活：Lumtract 目的档案 v1.0.0；激活约束 P-001, P-002, D-004, D-006；韦伯阈值极高，空间频率高",
+      "criteria": [
+        "P-001",
+        "P-002",
+        "D-004",
+        "D-006",
+        "PURPOSE",
+        "GENE"
+      ],
+      "options": [
+        {
+          "option": "#000000",
+          "assessment": "排除 — 违反 P-001（韦伯阈值）：零态中频出现，纯黑压缩视觉层级空间，分割线/悬停差异低于 1% 阈值不可依赖"
+        },
+        {
+          "option": "#0A0A0A",
+          "assessment": "排除 — 违反 P-001：仅比纯黑略好，仍不足"
+        },
+        {
+          "option": "#121212",
+          "assessment": "可行空间·方向2 — 更节能（OLED），但层级空间略小"
+        },
+        {
+          "option": "#F8F9FA",
+          "assessment": "可行空间·方向3 — 日光场景优；不违反钻石，但与 PURPOSE 暗色偏好冲突，权重降低"
+        },
+        {
+          "option": "#0f172a（Slate 900）",
+          "assessment": "选中 — 保留约 7% 亮度差异于纯黑，OLED 节能，暗环境融合"
+        }
+      ],
+      "chosen": "#0f172a",
+      "rationale": "PURPOSE 暗室监控子场景权重高；GENE Lumtract 深海发光品牌隐喻；PHYS: D-004 OLED 节能（虽不如 #121212，但可接受）；PHYS: P-001 保留约 7% 亮度差异空间",
+      "debt": "TODO: [DEBT] 日光场景下 #0f172a 可能眩光 | 演进: 运行时环境光检测，自动切换浅色主题",
+      "source": "web-viewer/public/docs/archive.md#411-背景色0f172a-slate-900"
+    },
+    {
+      "id": "4.1.2",
+      "question": "主强调色取什么值？",
+      "context": "目的激活：激活约束 P-003（同时对比效应）",
+      "criteria": [
+        "P-003",
+        "PURPOSE",
+        "GENE"
+      ],
+      "options": [
+        {
+          "option": "多种蓝色 / 青色 / 紫色（sRGB 安全范围内）",
+          "assessment": "可行空间：色相、饱和度、明度各有优劣；原档案未逐项枚举备选"
+        },
+        {
+          "option": "#3b82f6（Blue 500）",
+          "assessment": "选中 — GENE 科技感与冷静基调；P-003 深色背景上感知显著；PURPOSE 交互强调、非装饰"
+        }
+      ],
+      "chosen": "#3b82f6",
+      "rationale": "GENE 科技感 + 冷静基调（与品牌一致）；PHYS: P-003 同时对比效应：深色背景上蓝色温和且显著；PURPOSE 强调交互状态，非装饰性色彩",
+      "debt": null,
+      "source": "web-viewer/public/docs/archive.md#412-主强调色3b82f6-blue-500"
+    },
+    {
+      "id": "4.1.3",
+      "question": "节点圆角取多大？",
+      "context": "目的激活：激活约束 P-002（空间频率）、ENG 4px 网格",
+      "criteria": [
+        "P-002",
+        "ENG 4px 网格",
+        "PURPOSE",
+        "GENE"
+      ],
+      "options": [
+        {
+          "option": "4px",
+          "assessment": "可行（4px 网格）；未入帕累托集"
+        },
+        {
+          "option": "8px",
+          "assessment": "帕累托最优之一 — 更工程、更硬朗"
+        },
+        {
+          "option": "12px",
+          "assessment": "选中 — 更有机、更柔和；4px × 3 网格对齐"
+        },
+        {
+          "option": "16px",
+          "assessment": "帕累托最优之一 — 更温和、更圆润"
+        }
+      ],
+      "chosen": "12px",
+      "rationale": "PURPOSE “水滴”有机形态，软化工程刚性；ENG 4px × 3 = 12px，网格对齐；PHYS: P-002 圆角降低高频噪声",
+      "debt": null,
+      "source": "web-viewer/public/docs/archive.md#413-节点圆角12px"
+    },
+    {
+      "id": "4.2-A",
+      "question": "小屏幕热区 vs 图谱全览冲突如何裁决？",
+      "context": "小屏幕（<375px）下，节点视觉尺寸可能 <20px",
+      "criteria": [
+        "P-010",
+        "识读权：全览图谱结构"
+      ],
+      "options": [
+        {
+          "option": "缩小热区以容纳更多节点",
+          "assessment": "被否 — 热区是不可妥协的生理边界（P-010）"
+        },
+        {
+          "option": "热区保持 44px（逻辑判定），视觉上以半透明描边扩大感知区域",
+          "assessment": "选中 — 生存权 > 识读权"
+        }
+      ],
+      "chosen": "生存权 > 识读权 → P-010 胜出：热区保持 44px（逻辑判定），视觉上用半透明描边扩大感知区域",
+      "rationale": "PHYS: P-010 生存权强制要求；PURPOSE 移动端触摸准确性优先",
+      "debt": "TODO: [DEBT] 小屏节点视觉重叠 | 演进: 引入手势缩放",
+      "source": "web-viewer/public/docs/archive.md#42-冲突裁决记录"
+    },
+    {
+      "id": "4.2-B",
+      "question": "品牌暗色 vs 日光场景浅色冲突如何裁决？",
+      "context": "同一界面需适应暗室和日光两种环境",
+      "criteria": [
+        "GENE Lumtract 暗色品牌偏好（陶土）",
+        "PURPOSE 日光场景浅色更优（目的权重）"
+      ],
+      "options": [
+        {
+          "option": "默认浅色",
+          "assessment": "未选 — 暗室为高频子场景"
+        },
+        {
+          "option": "默认深色，后续实现主题切换",
+          "assessment": "选中 — 浅色可通过运行时主题切换覆盖"
+        }
+      ],
+      "chosen": "默认深色，后续实现主题切换",
+      "rationale": "PURPOSE 暗室场景权重高于日光；ENG 主题切换为工程可行方案",
+      "debt": "TODO: [DEBT] 运行时主题切换 | 演进: 检测环境光自动切换",
+      "source": "web-viewer/public/docs/archive.md#42-冲突裁决记录"
+    },
+    {
+      "id": "ADR-0009",
+      "question": "P-004 响应口径与 WCAG 定位如何修订？",
+      "context": "阶段 0 事实核对发现 P-004 把 0.1s 写成反馈下限、WCAG 被埋在生存权钻石子树下；同时存在 data-state / hover-only / 焦点可见等实现债务",
+      "criteria": [
+        "P-004 原文与 NN/g 等交互响应极限方向相反",
+        "ADR-0003 已判定 WCAG 条款是 [ENG] 合规契约，不是生理钻石",
+        "不得把行业指南数值直接升格为钻石"
+      ],
+      "options": [
+        {
+          "option": "维持 P-004 为 >100ms 钻石下限",
+          "assessment": "被否 — 方向写反，且把行业综述当一手生理证据（陶土冒充钻石）"
+        },
+        {
+          "option": "P-004 改为 ≤100ms 响应上限并标 [ENG] 陶土 + 项目内上线门禁；WCAG 作为 [ENG] 合规契约上线硬门；状态转场归 P-005/P-006",
+          "assessment": "选中 — 方向正确、硬度诚实，合规门禁仍可阻断上线"
+        }
+      ],
+      "chosen": "P-004 重写为 ≤100ms 响应上限（[ENG] 陶土，L0 上线门禁，待一手文献复核）；WCAG 2.1 AA 作为并列的 [ENG] 合规契约上线硬门；状态转场时长归 P-005/P-006；新增交互反馈与状态、布局层级两份工程指南",
+      "rationale": "响应存在性看上限（≤100ms），转场舒适度看窗口（200–350ms）；合规契约与生理边界同为上线硬门但硬度/来源分开写",
+      "debt": "TODO: [DEBT] P-004 一手文献复核；LumtractButton 迁入 data-state；悬浮延迟实测后入 token",
+      "source": "web-viewer/public/docs/adrs/ADR-0009-response-transition-wcag-and-states.md"
+    }
+  ],
+  "tokens": {
+    "wave": {
+      "minRadius": {
+        "$type": "dimension",
+        "$value": {
+          "value": 9,
+          "unit": "px"
+        },
+        "$description": "起始半径下限，保证任何缓动在 100ms 响应窗内可见；不随容器尺寸漂移",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [
+              "P-004",
+              "P-002"
+            ],
+            "hardness": "clay",
+            "why": "起始半径下限，保证任何缓动在 100ms 响应窗内可见；不随容器尺寸漂移",
+            "inherit": true
+          }
+        }
+      },
+      "easing": {
+        "calm": {
+          "$type": "cubicBezier",
+          "$value": [
+            0.6,
+            0,
+            1,
+            1
+          ],
+          "$description": "柔和起手，尾部收敛；默认",
+          "$extensions": {
+            "com.lumtract.derivation": {
+              "source": [
+                "GENE"
+              ],
+              "constraints": [],
+              "hardness": "clay",
+              "why": "柔和起手，尾部收敛；默认",
+              "inherit": false
+            }
+          }
+        },
+        "brisk": {
+          "$type": "cubicBezier",
+          "$value": [
+            0.2,
+            0,
+            0,
+            1
+          ],
+          "$description": "果断起手，快速铺开",
+          "$extensions": {
+            "com.lumtract.derivation": {
+              "source": [
+                "GENE"
+              ],
+              "constraints": [],
+              "hardness": "clay",
+              "why": "果断起手，快速铺开",
+              "inherit": false
+            }
+          }
+        },
+        "swift": {
+          "$type": "cubicBezier",
+          "$value": [
+            0.34,
+            1.2,
+            0.64,
+            1
+          ],
+          "$description": "尾部轻微过冲",
+          "$extensions": {
+            "com.lumtract.derivation": {
+              "source": [
+                "GENE"
+              ],
+              "constraints": [],
+              "hardness": "clay",
+              "why": "尾部轻微过冲",
+              "inherit": false
+            }
+          }
+        }
+      },
+      "duration": {
+        "$type": "duration",
+        "$value": {
+          "value": 520,
+          "unit": "ms"
+        },
+        "$description": "单次波纹全流程 < 600ms 心流打断线",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-006"
+            ],
+            "hardness": "diamond",
+            "why": "单次波纹全流程 < 600ms 心流打断线",
+            "inherit": true
+          }
+        }
+      },
+      "breath": {
+        "$type": "duration",
+        "$value": {
+          "value": 1400,
+          "unit": "ms"
+        },
+        "$description": "0.71Hz ≪ 3Hz 光敏安全线；同时满足 C-003 静止暗示完成的焦虑规避",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-019",
+              "C-003"
+            ],
+            "hardness": "diamond",
+            "why": "0.71Hz ≪ 3Hz 光敏安全线；同时满足 C-003 静止暗示完成的焦虑规避",
+            "inherit": true
+          }
+        }
+      },
+      "maxConcurrent": {
+        "$type": "number",
+        "$value": 6,
+        "$description": "Alpha 叠加不可预测；超限时回收最旧的波。真机未验证",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "R-001"
+            ],
+            "hardness": "steel",
+            "why": "Alpha 叠加不可预测；超限时回收最旧的波。真机未验证",
+            "inherit": true
+          }
+        }
+      },
+      "opacity": {
+        "$type": "number",
+        "$value": 0.22,
+        "$description": "ΔL* ≈23；白色无彩色避免彩边",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-001",
+              "D-003"
+            ],
+            "hardness": "diamond",
+            "why": "ΔL* ≈23；白色无彩色避免彩边",
+            "inherit": true
+          }
+        }
+      },
+      "ringWidth": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.5,
+          "unit": "px"
+        },
+        "$description": "配合抗锯齿降低高频噪声",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-002"
+            ],
+            "hardness": "diamond",
+            "why": "配合抗锯齿降低高频噪声",
+            "inherit": true
+          }
+        }
+      }
+    },
+    "hit": {
+      "min": {
+        "$type": "dimension",
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$description": "热区最小尺寸；屏幕边缘垂直方向可降至 32px（边缘目标无限大效应）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-010"
+            ],
+            "hardness": "diamond",
+            "why": "热区最小尺寸；屏幕边缘垂直方向可降至 32px（边缘目标无限大效应）",
+            "inherit": true
+          }
+        }
+      },
+      "edgeMin": {
+        "$type": "dimension",
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$description": "屏幕边缘方向的放宽值",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-010"
+            ],
+            "hardness": "diamond",
+            "why": "屏幕边缘方向的放宽值",
+            "inherit": true
+          }
+        }
+      }
+    },
+    "edge": {
+      "width": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$description": "= 2 × 单元格内边距，与 padding 同源，非任意值",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "= 2 × 单元格内边距，与 padding 同源，非任意值",
+            "inherit": true
+          }
+        }
+      },
+      "alphaLight": {
+        "$type": "number",
+        "$value": 0.15,
+        "$description": "ΔL* 13.39；被遮处正文 CR 12.78:1",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "D-001",
+              "P-001"
+            ],
+            "hardness": "diamond",
+            "why": "ΔL* 13.39；被遮处正文 CR 12.78:1",
+            "inherit": true
+          }
+        }
+      },
+      "alphaDark": {
+        "$type": "number",
+        "$value": 0.12,
+        "$description": "ΔL* 13.12；被遮处正文 CR 10.61:1",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "D-001",
+              "P-001"
+            ],
+            "hardness": "diamond",
+            "why": "ΔL* 13.12；被遮处正文 CR 10.61:1",
+            "inherit": true
+          }
+        }
+      }
+    },
+    "dur": {
+      "press": {
+        "$type": "duration",
+        "$value": {
+          "value": 120,
+          "unit": "ms"
+        },
+        "$description": "按下过渡工程参考：首次可感反馈即时出现（P-004 上限 ≤100ms），120ms 只是轻量应答收尾，不声称 >100ms 下限",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [
+              "P-004",
+              "P-005"
+            ],
+            "hardness": "clay",
+            "why": "按下过渡工程参考：首次可感反馈即时出现（P-004 上限 ≤100ms），120ms 只是轻量应答收尾，不声称 >100ms 下限",
+            "inherit": true
+          }
+        }
+      },
+      "state": {
+        "$type": "duration",
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        },
+        "$description": "200–350ms 注意力切换舒适区",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-005"
+            ],
+            "hardness": "diamond",
+            "why": "200–350ms 注意力切换舒适区",
+            "inherit": true
+          }
+        }
+      },
+      "enter": {
+        "$type": "duration",
+        "$value": {
+          "value": 260,
+          "unit": "ms"
+        },
+        "$description": "入场转场",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "PHYS"
+            ],
+            "constraints": [
+              "P-005"
+            ],
+            "hardness": "diamond",
+            "why": "入场转场",
+            "inherit": true
+          }
+        }
+      }
+    },
+    "tier": {
+      "dropToT1": {
+        "$type": "number",
+        "$value": 46,
+        "$description": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+            "inherit": true
+          }
+        }
+      },
+      "dropToT2": {
+        "$type": "number",
+        "$value": 28,
+        "$description": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+            "inherit": true
+          }
+        }
+      },
+      "riseToT1": {
+        "$type": "number",
+        "$value": 36,
+        "$description": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+            "inherit": true
+          }
+        }
+      },
+      "riseToT0": {
+        "$type": "number",
+        "$value": 54,
+        "$description": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+            "inherit": true
+          }
+        }
+      },
+      "minSamples": {
+        "$type": "number",
+        "$value": 8,
+        "$description": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+            "inherit": true
+          }
+        }
+      },
+      "maxProbeMs": {
+        "$type": "number",
+        "$value": 1500,
+        "$description": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "降级阶梯阈值；滞回带防边界抖动（AUD-005 实测）",
+            "inherit": true
+          }
+        }
+      }
+    },
+    "sp": {
+      "1": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$description": "空间刻度（4px 网格）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "空间刻度（4px 网格）",
+            "inherit": true
+          }
+        }
+      },
+      "2": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$description": "空间刻度（4px 网格）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "空间刻度（4px 网格）",
+            "inherit": true
+          }
+        }
+      },
+      "3": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$description": "空间刻度（4px 网格）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "空间刻度（4px 网格）",
+            "inherit": true
+          }
+        }
+      },
+      "4": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$description": "空间刻度（4px 网格）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "空间刻度（4px 网格）",
+            "inherit": true
+          }
+        }
+      },
+      "6": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$description": "空间刻度（4px 网格）",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "空间刻度（4px 网格）",
+            "inherit": true
+          }
+        }
+      }
+    },
+    "radius": {
+      "sm": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$description": "圆角刻度（4px 网格）；节点圆角具体取值见决策 4.1.3",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "圆角刻度（4px 网格）；节点圆角具体取值见决策 4.1.3",
+            "inherit": true
+          }
+        }
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$description": "圆角刻度（4px 网格）；节点圆角具体取值见决策 4.1.3",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "圆角刻度（4px 网格）；节点圆角具体取值见决策 4.1.3",
+            "inherit": true
+          }
+        }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$description": "圆角刻度（4px 网格）；节点圆角具体取值见决策 4.1.3",
+        "$extensions": {
+          "com.lumtract.derivation": {
+            "source": [
+              "ENG"
+            ],
+            "constraints": [],
+            "hardness": "clay",
+            "why": "圆角刻度（4px 网格）；节点圆角具体取值见决策 4.1.3",
+            "inherit": true
+          }
+        }
+      }
+    }
+  },
+  "revisit_on": [
+    "任一 inputs.sources_sha256 漂移 → 标 stale 或出新快照",
+    "约束库新增/修订触及相关约束 ID（P-001/P-002/P-003/P-004/P-010/D-004/D-006）",
+    "目的档案经真实用户访谈后更新",
+    "出现新的真实主题（第二份快照）→ 对照本快照检验哪些 taste 原则可晋升 active",
+    "a15dd77 --wb-* 语义角色层候选输入经人类评审后，决定是否纳入后续快照裁决 / 品味原则"
+  ],
+  "candidate_inputs": [
+    {
+      "id": "conversation-workbench-semantic-role-layer",
+      "status": "candidate",
+      "introduced_in": "a15dd77",
+      "summary": "对话工作台语义角色层（--wb-*：link / tag / hashtag / inline code / code block / highlight / status / ink / surface）作为候选输入记录；未晋升为 active 快照裁决，也不自动成为品味原则或合规结论。",
+      "source": "web-viewer/public/docs/engineering-guide/tokens/conversation-workbench-semantics.md",
+      "token_source": "web-viewer/src/design/tokens.ts#workbench",
+      "css": "web-viewer/src/design/lumtact-tokens.css",
+      "review": "待人类评审：候选输入不改变既有 decisions，不代填任何人类签署字段。"
+    }
+  ]
+}

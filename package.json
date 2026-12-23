@@ -9,6 +9,7 @@
     "test": "npm run test --prefix web-viewer",
     "brief": "node web-viewer/scripts/lumtract-brief.mjs",
     "taste": "node web-viewer/scripts/lumtract-taste.mjs",
+    "kernel": "node web-viewer/scripts/lumtract-kernel.mjs",
     "derive:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON web-viewer/scripts/lumtract-derive.mjs --check",
     "derive:refresh": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON web-viewer/scripts/lumtract-derive.mjs --refresh",
     "derive:fork": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON web-viewer/scripts/lumtract-derive.mjs --fork"

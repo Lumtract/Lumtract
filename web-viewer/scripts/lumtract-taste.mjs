@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { loadSpec, validatePrincipleConsumers } from '../src/design/kernel/spec.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '..', '..');
@@ -50,7 +51,7 @@ function list() {
     const sign = p.signed_by ? `签署 ${p.signed_by}${p.signed_at ? ' · ' + p.signed_at : ''}` : '未签署';
     console.log(`${mark[p.status] ?? '?'} ${p.id}  [${p.status}]  ${sign}`);
     console.log(`   ${clip(p.rule, 80)}`);
-    console.log(`   触发：${clip(p.trigger, 40)} ｜ 依据：${(p.evidence?.constraints ?? []).join(', ') || '—'} ｜ 快照：${(p.evidence?.snapshots ?? []).length}`);
+    console.log(`   触发：${clip(p.trigger, 40)} ｜ 依据：${(p.evidence?.constraints ?? []).join(', ') || '—'} ｜ 快照：${(p.evidence?.snapshots ?? []).length} ｜ 消费者：${(p.consumers ?? []).length || '未声明'}`);
   }
   console.log('\n签署：npm run taste -- sign <T-xxx> --by "你的名字"');
 }
@@ -69,6 +70,11 @@ function sign(id, by, date) {
   const evSnaps = p.evidence?.snapshots ?? [];
   if (evSnaps.length === 0 || !p.counterexample || !p.revisit_on) {
     throw new Error(`${id} 缺少 evidence.snapshots / counterexample / revisit_on，不能签署`);
+  }
+  // 消费闭合闸门：原则被签署为 active 前，必须已经有真实消费者（solver/guide/contract/test/surface）。
+  const consumerIssues = validatePrincipleConsumers(p, loadSpec());
+  if (consumerIssues.length > 0) {
+    throw new Error(`${id} 消费者未闭合，不能签署：\n- ${consumerIssues.join('\n- ')}`);
   }
 
   p.status = 'active';

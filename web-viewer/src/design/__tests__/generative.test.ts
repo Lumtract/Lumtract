@@ -8,6 +8,7 @@ import {
   resolveFocusChannel,
   resolveContrastRequirement,
   solveForeground,
+  resolveAcquisitionIndex,
 } from '../generative.mjs';
 import { contrastRatio } from '../contrast';
 
@@ -147,5 +148,24 @@ describe('焦点绘制通道', () => {
     expect(resolveFocusChannel({ ringWidth: -2, ringOffset: 2 }).status).toBe('unresolved');
     expect(resolveFocusChannel({ ringWidth: 'auto', ringOffset: 2 }).status).toBe('unresolved');
     expect(resolveFocusChannel({ ringWidth: 2 }).status).toBe('unresolved');
+  });
+});
+
+describe('P-009 获取指数（只做同界面比较，不伪造毫秒）', () => {
+  it('ID = log2(D/W + 1)，距离为 0 时为 0 bits', () => {
+    const reachable = resolveAcquisitionIndex({ distancePx: 300, targetWidthPx: 16 });
+    expect(reachable.status).toBe('resolved');
+    if (reachable.status === 'resolved') {
+      expect(reachable.indexBits).toBeCloseTo(Math.log2(300 / 16 + 1), 4);
+      expect(reachable.trace.constraints).toEqual(['P-009']);
+    }
+    const samePlace = resolveAcquisitionIndex({ distancePx: 0, targetWidthPx: 44 });
+    expect(samePlace.status === 'resolved' ? samePlace.indexBits : null).toBe(0);
+  });
+
+  it('非法尺寸/缺失输入显式 unresolved', () => {
+    expect(resolveAcquisitionIndex({ distancePx: -1, targetWidthPx: 44 }).status).toBe('unresolved');
+    expect(resolveAcquisitionIndex({ distancePx: 100, targetWidthPx: 0 }).status).toBe('unresolved');
+    expect(resolveAcquisitionIndex({}).status).toBe('unresolved');
   });
 });

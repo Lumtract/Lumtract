@@ -18,12 +18,19 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCssVars } from '../src/design/color.mjs';
 import {
+  loadSpec,
+  buildCoverage,
+  resolveApplicableConstraints,
+  compileSurface,
+  KERNEL_VERSION,
+} from '../src/design/kernel/spec.mjs';
+import {
   resolveDesignContext,
   resolveTargetSize,
   resolveConcentricRadius,
   resolveContrastRequirement,
   solveForeground,
-} from '../src/design/generative.mjs';
+} from '../src/design/kernel/solvers.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '..', '..');
@@ -216,12 +223,70 @@ function buildIntentSection({ snap, context, project, preference, themeVars }) {
     L.push(`| ${r.id} | ${r.title} | ${r.proposal} | ${r.priority} | ${r.importance} | ${r.locked} | ${r.source} | ${r.consumer} |`);
   }
   L.push('');
-  L.push('> 「建议」列由 `web-viewer/src/design/generative.mjs` 从边界/上下文求解，不是手写文案；人只改优先级/重要度/锁定（未锁定项可偏离，锁定项需走例外审批）。');
+  L.push('> 「建议」列由 `web-viewer/src/design/kernel/solvers.mjs` 从边界/上下文求解，不是手写文案；人只改优先级/重要度/锁定（未锁定项可偏离，锁定项需走例外审批）。');
   L.push('');
   return L;
 }
 
-function buildBrief({ snap, total, context, project, preference }) {
+function buildKernelSection(opts = {}) {
+  const L = [];
+  const spec = loadSpec();
+  const cov = buildCoverage(spec);
+  L.push(`## 7. 推导内核 v2 · 消费账本（${KERNEL_VERSION}）`);
+  L.push('');
+  L.push('> 本节由内核自动计算，不手填：约束 registry → solver 目录 → active 原则消费者 → surface consumer closure。');
+  L.push('');
+  L.push(
+    `- 约束 registry：${cov.constraints.total} 条；solver 已消费 ${cov.constraints.solverConsumed} 条（${Object.keys(cov.constraints.solverConsumerMap).join('、') || '—'}）`,
+  );
+  L.push(
+    `- 未被 solver 消费的 gap：${cov.constraints.unconsumed.count} 条 —— 不阻断，但不假装全覆盖；它们必须在具体 surface 通过 trait + 消费者（guide/contract/test/audit）闭合。`,
+  );
+  L.push(
+    `- 品味原则：active ${cov.principles.active} 条（消费未闭合 ${cov.principles.activeUnclosed.length} 条）；带消费者的 candidate：${
+      cov.principles.candidatesWithConsumers.map((p) => `${p.id}(${p.consumers.length})`).join('、') || '无'
+    }`,
+  );
+  const traits = (opts.traits ?? '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (traits.length > 0) {
+    const applicable = resolveApplicableConstraints(traits, spec.traits);
+    if (applicable.status === 'resolved') {
+      L.push(`- traits \`${traits.join(' + ')}\` → 适用约束：${applicable.constraints.join('、') || '无'}`);
+      for (const trace of applicable.traces) {
+        L.push(`  - ${trace.trait} → ${trace.constraints.join('、')}`);
+      }
+    } else {
+      L.push(`- traits \`${traits.join(' + ')}\` → **unresolved**：${applicable.reason}`);
+    }
+  }
+  if (opts.surface) {
+    const surfacePath = resolve(process.cwd(), opts.surface);
+    const surfaceSpec = JSON.parse(readFileSync(surfacePath, 'utf-8'));
+    const report = compileSurface(surfaceSpec, {
+      spec,
+      baseDir: opts.baseDir ? resolve(process.cwd(), opts.baseDir) : process.cwd(),
+    });
+    L.push(
+      `- surface \`${report.surface.id ?? '未知'}\`（${report.surface.version ?? '—'}）→ **${report.status}**；适用 ${report.applicableConstraints.length} 条，已闭合 ${report.consumed.length} 条，缺失 ${report.missingConstraints.length} 条`,
+    );
+    if (report.missingConstraints.length) L.push(`  - 缺失消费者：${report.missingConstraints.join('、')}`);
+    if (report.invalidConsumers.length) {
+      L.push(
+        `  - 无效消费者：${report.invalidConsumers
+          .map((x) => `${x.constraint}/${x.consumer?.kind}:${x.consumer?.ref}（${x.issue}）`)
+          .join('；')}`,
+      );
+    }
+    if (report.issues.length) L.push(`  - 其他问题：${report.issues.join('；')}`);
+  }
+  L.push('');
+  return L;
+}
+
+function buildBrief({ snap, total, context, project, preference, traits, surface, baseDir }) {
   const L = [];
   const today = todayStr();
   const taste = JSON.parse(readFileSync(TASTE_PATH, 'utf-8'));
@@ -356,8 +421,9 @@ function buildBrief({ snap, total, context, project, preference }) {
   L.push('2. **Reuse**：从 §2 可继承令牌起步；§3 的 GENE 令牌请重选。');
   L.push('3. **Revise**：用当前约束库重新推导，不把本快照当约束源。');
   L.push(`4. **Retain**：复制 \`derivations/${snap.id}.json\` → 改 \`id/theme/version/derived_at/purpose/decisions\`，\`inputs\`/\`tokens\` 置 \`{}\` → \`npm run derive:refresh -- <新快照>\` → 在 \`derivations/INDEX.json\` 登记 → \`npm run verify\`。`);
-  L.push('5. 跨主题成立的新规则 → 以 `candidate` 追加到 `taste/principles.json`（人类签署后才 active）。');
+  L.push('5. 跨主题成立的新规则 → 以 `candidate` 追加到 `taste/principles.json`（人类签署前须闭合 consumers，签署后才 active）。');
   L.push('');
+  L.push(...buildKernelSection({ traits, surface, baseDir }));
   L.push('---');
   L.push(`指南：\`derivations/README.md\` ｜ 数据：\`derivations/${snap.id}.json\`、\`taste/principles.json\``);
   L.push('');
@@ -377,6 +443,9 @@ function main() {
     '--text-scale': 'textScale',
     '--input': 'input',
     '--width': 'width',
+    '--traits': 'traits',
+    '--surface': 'surface',
+    '--base-dir': 'baseDir',
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -387,6 +456,7 @@ function main() {
       console.log('      [-- --project <名称>] [-- --preference <偏好描述>]');
       console.log('      [-- --appearance dark|light] [-- --contrast standard|more]');
       console.log('      [-- --text-scale <1.2>] [-- --input touch|pointer] [-- --width <390>] [-- --reduced-motion]');
+      console.log('      [-- --traits positioned-selection,dense-list] [-- --surface <spec.json> --base-dir <dir>]');
       return;
     }
   }
@@ -397,6 +467,9 @@ function main() {
     context,
     project: opts.project,
     preference: opts.preference,
+    traits: opts.traits,
+    surface: opts.surface,
+    baseDir: opts.baseDir,
   });
   if (opts.out) {
     const out = resolve(process.cwd(), opts.out);

@@ -97,3 +97,19 @@ export function solveForeground(args: {
   role?: 'text' | 'nonText';
   context?: DesignContext;
 }): Resolved<string> | Unresolved;
+
+export interface ResolvedAcquisitionIndex {
+  status: 'resolved';
+  indexBits: number;
+  trace: Trace;
+  solverVersion: string;
+}
+
+export function resolveAcquisitionIndex(args: {
+  distancePx?: number;
+  targetWidthPx?: number;
+}): ResolvedAcquisitionIndex | Unresolved;
+
+export const SOLVER_CATALOG: Readonly<
+  Record<string, Readonly<{ constraints: readonly string[] }>>
+>;
