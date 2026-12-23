@@ -82,7 +82,7 @@ function buildInputs() {
 
 /* ── tokens：tokens.ts → DTCG 2025.10 + com.lumtract.derivation 扩展 ───────── */
 
-const PX = new Set(['wave.minRadius', 'wave.ringWidth', 'hit.min', 'hit.edgeMin', 'edge.width']);
+const PX = new Set(['wave.minRadius', 'wave.ringWidth', 'hit.min', 'hit.edgeMin', 'edge.width', 'focus.ring.width', 'focus.ring.offset', 'focus.ring.reach']);
 const MS = new Set(['wave.duration', 'wave.breath', 'dur.press', 'dur.state', 'dur.enter']);
 
 // tokens.ts 里无 Annotated 元数据的工程刻度：统一记 ENG / clay（新主题可复用，但可重选）
@@ -141,7 +141,7 @@ function makeToken(value, type, meta) {
   };
 }
 
-const GROUP_ORDER = ['wave', 'hit', 'edge', 'dur', 'tier', 'sp', 'radius'];
+const GROUP_ORDER = ['wave', 'hit', 'edge', 'focus', 'dur', 'tier', 'sp', 'radius'];
 
 async function buildTokens() {
   const mod = await import(pathToFileURL(join(WEB, 'src', 'design', 'tokens.ts')).href);

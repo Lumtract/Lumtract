@@ -16,6 +16,7 @@
 import {
   resolveConcentricRadius,
   resolveDesignContext,
+  resolveFocusChannel,
   resolveTargetSize,
 } from './generative.mjs';
 
@@ -35,6 +36,15 @@ function resolvedTouchTargetPx(edge = false): number {
     throw new Error(`touch 目标尺寸应由 P-010 边界求解，收到：${result.status}`);
   }
   return result.valuePx;
+}
+
+/**
+ * 焦点绘制通道：width / offset 是输入，reach = width + offset 由 solver 派生。
+ * 不要把 4px 的通道值手抄到组件或裁剪容器里。
+ */
+const focusChannel = resolveFocusChannel({ ringWidth: 2, ringOffset: 2 });
+if (focusChannel.status !== 'resolved') {
+  throw new Error(`焦点绘制通道应由 IX-12 求解，收到：${focusChannel.status}`);
 }
 
 export interface Annotated<T> {
@@ -175,6 +185,37 @@ export const edge = {
   alphaLight: tok(0.15, ['PHYS'], ['D-001', 'P-001'], 'ΔL* 13.39；被遮处正文 CR 12.78:1', 'diamond'),
   /** 夜：叠白（近黑仅剩 26 级下降空间） */
   alphaDark: tok(0.12, ['PHYS'], ['D-001', 'P-001'], 'ΔL* 13.12；被遮处正文 CR 10.61:1', 'diamond'),
+} as const;
+
+/**
+ * 焦点绘制通道 [IX-12 候选契约]
+ * 几何量与颜色角色分开：--wb-focus-ring 是颜色，本组是宽度/间距/外扩通道。
+ * 环绘制在布局外；裁剪容器按 reach 预留通道，不靠 padding 或负 outline-offset 打补丁。
+ */
+export const focus = {
+  ring: {
+    width: tok(
+      focusChannel.ringWidthPx,
+      ['ENG'],
+      ['N-021'],
+      '焦点外环宽度；外扩绘制不占布局，由 resolveFocusChannel 校验输入',
+      'clay',
+    ),
+    offset: tok(
+      focusChannel.ringOffsetPx,
+      ['ENG'],
+      ['N-021'],
+      '焦点环与控件边界的间距；外扩绘制不改变宿主几何',
+      'clay',
+    ),
+    reach: tok(
+      focusChannel.valuePx,
+      ['ENG'],
+      ['N-021', 'P-001'],
+      '焦点环外扩通道 = 环宽 2 + 间距 2 = 4px，由 resolveFocusChannel 求得；裁剪容器按此留通道',
+      'clay',
+    ),
+  },
 } as const;
 
 /**

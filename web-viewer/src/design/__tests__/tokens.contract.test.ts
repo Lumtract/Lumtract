@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { parseCssVars, numOf } from '../contrast';
 import { findDefinedVars, findReferencedVars } from '../css-scan';
-import { wave, hit, dur, edge } from '../tokens';
+import { wave, hit, dur, edge, focus } from '../tokens';
 
 /**
  * 契约测试 · 单一事实源
@@ -34,6 +34,9 @@ describe('CSS 变量 ↔ TS 常量', () => {
     ['--edge-w', edge.width.value, '边缘遮蔽宽度'],
     ['--dur-press', dur.press.value, '按下时长'],
     ['--dur-state', dur.state.value, '状态切换时长'],
+    ['--focus-ring-width', focus.ring.width.value, '焦点外环宽度'],
+    ['--focus-ring-offset', focus.ring.offset.value, '焦点外环间距'],
+    ['--focus-ring-reach', focus.ring.reach.value, '焦点外扩通道'],
   ];
 
   pairs.forEach(([cssVar, tsValue, label]) => {

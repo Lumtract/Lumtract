@@ -145,6 +145,15 @@
   --lumtract-text-scale: 1;
   --lumtact-table-child-radius: calc(var(--radius-md, 8px) - 1px);
 
+  /* ── 焦点绘制通道（IX-12 候选契约）──────────────────────
+     与颜色角色 --wb-focus-ring 分开：这里是几何量。
+     width / offset 是 solver 输入，reach = width + offset 由 resolveFocusChannel 派生；
+     CSS 值必须与 tokens.ts 保持一致（tokens.contract.test.ts 守卫）。
+  */
+  --focus-ring-width:  2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-reach:  4px;
+
   /* ── 热区 ──────────────────────────────────────────────
      [PHYS: P-010] 44px 钻石。语义必须唯一。
      曾为演示「36px 会击穿」而覆写它 → 令牌承载两个相反含义。

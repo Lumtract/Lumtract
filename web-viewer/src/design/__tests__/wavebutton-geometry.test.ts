@@ -45,6 +45,10 @@ interface BrowserMeasurements {
     widthDelta: number;
     heightDelta: number;
     outlineWidth: number;
+    outlineOffset: number;
+    outlineStyle: string;
+    reach: number;
+    ringInViewport: boolean;
   };
   secondary: {
     standardBorder: string;
@@ -108,10 +112,26 @@ const standardBorder = getComputedStyle(secondary).borderTopColor;
 const beforeFocus = btn.getBoundingClientRect();
 btn.setAttribute('data-state', 'focus');
 const afterFocus = btn.getBoundingClientRect();
+const focusStyle = getComputedStyle(btn);
+const reach = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--focus-ring-reach')) || 0;
+const ringRect = {
+  left: afterFocus.left - reach,
+  top: afterFocus.top - reach,
+  right: afterFocus.right + reach,
+  bottom: afterFocus.bottom + reach,
+};
 const focus = {
   widthDelta: afterFocus.width - beforeFocus.width,
   heightDelta: afterFocus.height - beforeFocus.height,
-  outlineWidth: parseFloat(getComputedStyle(btn).outlineWidth),
+  outlineWidth: parseFloat(focusStyle.outlineWidth),
+  outlineOffset: parseFloat(focusStyle.outlineOffset),
+  outlineStyle: focusStyle.outlineStyle,
+  reach,
+  ringInViewport:
+    ringRect.left >= 0 &&
+    ringRect.top >= 0 &&
+    ringRect.right <= window.innerWidth &&
+    ringRect.bottom <= window.innerHeight,
 };
 btn.setAttribute('data-state', 'default');
 
@@ -239,8 +259,12 @@ describe.skipIf(!CHROME)('J6 · 真实 Chrome 渲染 WaveButton + EdgeVeilTable 
     expect(measured.scaled.pseudoHeight).toBeGreaterThanOrEqual(44);
     expect(measured.scaled.height).toBeGreaterThan(measured.base.height);
 
-    // focus 只走 outline 绘制通道，不改变按钮布局盒。
+    // focus 只走 outline 绘制通道：环宽 2 / 间距 2 / 外扩 4，不改变按钮布局盒，环矩形在视口内。
+    expect(measured.focus.outlineStyle).toBe('solid');
     expect(measured.focus.outlineWidth).toBeCloseTo(2, 2);
+    expect(measured.focus.outlineOffset).toBeCloseTo(2, 2);
+    expect(measured.focus.reach).toBeCloseTo(4, 2);
+    expect(measured.focus.ringInViewport).toBe(true);
     expect(measured.focus.widthDelta).toBeCloseTo(0, 3);
     expect(measured.focus.heightDelta).toBeCloseTo(0, 3);
 

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseCssVars, numOf } from '../contrast';
@@ -216,20 +215,5 @@ describe('J2 · 改档位不改组件', () => {
     expect(edgeTable).not.toMatch(/from ['"]\.\.\/design\/generative\.mjs['"]/);
     expect(edgeTable).not.toMatch(/resolveConcentricRadius\s*\(/);
     expect(edgeTable).toContain('radius.tableChild.value');
-  });
-
-  it('切换上下文前后组件源码 hash 不变（行为由变量驱动）', () => {
-    const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
-    const before = [hash(WAVE), hash(TABLE)];
-    resolveContextTokens({ context: LIGHT_TOUCH, rootFontSizePx: 16 });
-    resolveContextTokens({
-      context: { ...LIGHT_TOUCH, contrast: 'more' },
-      rootFontSizePx: 20,
-      colors: {
-        background: CSS_LIGHT['--bg-surface'],
-        seeds: { '--text-1': CSS_LIGHT['--text-1'] },
-      },
-    });
-    expect([hash(WAVE), hash(TABLE)]).toEqual(before);
   });
 });

@@ -192,8 +192,8 @@
 
 .lumtact-btn[data-state='focus'],
 .lumtact-btn:focus-visible {
-  outline: 2px solid var(--brand, #2b8cbe);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width, 2px) solid var(--brand, #2b8cbe);
+  outline-offset: var(--focus-ring-offset, 2px);
 }
 .lumtact-btn[data-state='active']:not(:disabled) { filter: brightness(0.94); }
 .lumtact-btn:disabled { opacity: 0.45; cursor: not-allowed; }
