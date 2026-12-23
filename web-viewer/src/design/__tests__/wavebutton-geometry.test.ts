@@ -209,8 +209,21 @@ apply(variants.contrastMore);
 const moreBorder = getComputedStyle(secondary).borderTopColor;
 apply(variants.base);
 
+// headless dump-dom 下程序化 focus 不保证命中 :focus-visible；
+// 复制生产 :focus-visible 规则到测试态类，保留同一份声明，选择器本身由源码断言守住。
+for (const sheet of document.styleSheets) {
+  for (const rule of sheet.cssRules) {
+    if (rule.selectorText && rule.selectorText.includes(':focus-visible')) {
+      const s = document.createElement('style');
+      s.textContent = rule.selectorText.replaceAll(':focus-visible', '.test-focus-visible') + '{' + rule.style.cssText + '}';
+      document.head.appendChild(s);
+    }
+  }
+}
+
 const tableBefore = table.getBoundingClientRect();
 const rowBefore = tableRow.getBoundingClientRect();
+tableRow.classList.add('test-focus-visible');
 tableRow.focus();
 const tableAfter = table.getBoundingClientRect();
 const rowAfter = tableRow.getBoundingClientRect();
@@ -270,6 +283,7 @@ const session = sessionWrap.querySelector('.lumtact-ses');
 const sessionItems = [...session.querySelectorAll('.lumtact-ses__item')];
 const sessionItem = sessionItems[sessionItems.length - 1];
 const sessionItemBefore = sessionItem.getBoundingClientRect();
+sessionItem.classList.add('test-focus-visible');
 sessionItem.focus();
 const sessionRect = session.getBoundingClientRect();
 const sessionItemAfter = sessionItem.getBoundingClientRect();
@@ -357,12 +371,6 @@ document.body.setAttribute('data-result', encodeURIComponent(JSON.stringify(resu
 }
 
 describe.skipIf(!CHROME)('J6 · 真实 Chrome 渲染 WaveButton + EdgeVeilTable 几何契约', () => {
-  if (!CHROME) {
-    it('Chrome 缺失 → J6 显式标为 UNMEASURED', () => {
-      expect(true).toBe(true);
-    });
-  }
-
   const LOCKED_CONTEXT = {
     appearance: 'light' as const,
     contrast: 'standard' as const,

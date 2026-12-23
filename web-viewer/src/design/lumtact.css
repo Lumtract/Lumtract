@@ -344,7 +344,9 @@
   white-space: nowrap;
 }
 /* 外框用 clip-margin 给焦点环让出通道后，圆角不再靠外框裁切内容；
-   表头与末行首末单元格承担与外框同径的内圆角，避免底色从圆角外泄漏。 */
+   表头与末行首末单元格承担与外框同径的内圆角，避免底色从圆角外泄漏。
+   日落：行内环层、单元格内圆角、行底色迁 td 三处补偿同源；当 .lumtact-table
+   不再使用 data-focus-clip / clip-margin 通道时，三处一并回退。 */
 .lumtact-table__el thead tr:first-child th:first-child {
   border-top-left-radius: var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px));
 }
@@ -396,7 +398,7 @@
 .lumtact-table__ring {
   display: none;
   position: absolute;
-  inset: calc((var(--focus-ring-width, 2px) + var(--focus-ring-offset, 2px)) * -1);
+  inset: calc(var(--focus-ring-reach, 4px) * -1);
   box-sizing: border-box;
   border: var(--focus-ring-width, 2px) solid var(--brand, #2b8cbe);
   pointer-events: none;

@@ -142,7 +142,10 @@ describe('焦点绘制通道 · 滚动容器与表格行消费', () => {
 
     const ringBlock = blockOf(LUMTACT_CSS, TABLE_RING_BLOCK, '表格行焦点绘制环');
     expect(ringBlock).toMatch(
-      /inset:\s*calc\(\(var\(--focus-ring-width,\s*2px\)\s*\+\s*var\(--focus-ring-offset,\s*2px\)\)\s*\*\s*-1\)/,
+      /inset:\s*calc\(var\(--focus-ring-reach,\s*4px\)\s*\*\s*-1\)/,
+    );
+    expect(ringBlock).not.toMatch(
+      /var\(--focus-ring-width[^)]*\)\s*\+\s*var\(--focus-ring-offset/,
     );
     expect(ringBlock).toMatch(
       /border:\s*var\(--focus-ring-width,\s*2px\)\s+solid\s+var\(--brand/,
@@ -210,5 +213,18 @@ describe('焦点绘制通道 · 滚动容器与表格行消费', () => {
     const mutatedClip = clipBlock.replace(/var\(--focus-ring-reach,\s*4px\)/, '4px');
     expect(mutatedClip).not.toBe(clipBlock);
     expect(withoutVarFallbacks(mutatedClip)).toMatch(/\d+(?:\.\d+)?px/);
+
+    const ringBlock = blockOf(LUMTACT_CSS, TABLE_RING_BLOCK, '表格行焦点绘制环');
+    const mutatedRing = ringBlock.replace(
+      /inset:\s*[^;]+;/,
+      'inset: calc((var(--focus-ring-width, 2px) + var(--focus-ring-offset, 2px)) * -1);',
+    );
+    expect(mutatedRing).not.toBe(ringBlock);
+    expect(mutatedRing).not.toMatch(
+      /inset:\s*calc\(var\(--focus-ring-reach,\s*4px\)\s*\*\s*-1\)/,
+    );
+    expect(mutatedRing).toMatch(
+      /var\(--focus-ring-width[^)]*\)\s*\+\s*var\(--focus-ring-offset/,
+    );
   });
 });
