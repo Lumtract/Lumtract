@@ -284,6 +284,59 @@
       "revisit_on": "P-005/P-018 或 R-005 修订、或出现平台统一 disclosure 原语时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-012",
+      "rule": "定位与内容解耦：锚定浮层（搜索弹层、配置菜单、命令面板等）固定顶边与 pinned chrome（搜索框/筛选/关闭），内容长度只改变底边并由内容视口内部滚动承担；位置求解只发生在打开与边界变化（resize），不得由筛选/输入等内容处理器重算位置。",
+      "trigger": "由触发点锚定、内容长度可变的浮层/菜单/命令面板/搜索表面",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-022",
+          "P-018",
+          "C-001",
+          "L-004"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#13-ix-10-锚定表面与格位稳定候选"
+        ]
+      },
+      "counterexample": "没有锚点且内容固定的居中确认框/模态可保持视觉居中；内容本身即画布/地图不适用。关闭、重开或视口 resize 时允许重新求解位置；底边随内容收缩是预期行为，不属于不稳定。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "出现新的浮层/搜索规范，或 P-022 / C-001 修订时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-013",
+      "rule": "焦点与支持槽位不改宿主格位：焦点指示只用不参与布局的通道（outline/绘制层）；辅助提示与错误等支持文本进入预留槽位（可在输入卡之外），显隐只切 visible/opacity，不得切 display/高度；首次布局求解不得被壳层宽度过渡污染首帧测量。",
+      "trigger": "输入框/复合字段/锚定表面聚焦、首字、清空、失焦，以及首次页面布局",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-017",
+          "P-022",
+          "P-018",
+          "L-004",
+          "R-005"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#13-ix-10-锚定表面与格位稳定候选"
+        ]
+      },
+      "counterexample": "用户输入真的增加到多行导致输入框随内容增长属于内容语义，不是状态抖动；显式展开披露由 T-011 的 reveal 动效承担；首次布局与 resize 不做壳层过渡动画。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "P-017 / L-004 或焦点与输入字段指南修订时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
     }
   ]
 }

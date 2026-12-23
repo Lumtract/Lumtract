@@ -223,3 +223,18 @@ const state = disabled
 - [ ] 选中前后选项卡容器 `background`/`color` 不变，仅控件标记变化。
 - [ ] 指示器 glyph 与填充配对且 ≥3:1；不复用正文前景色。
 - [ ] 披露展开/收起有中间态且无布局闪跳；reduce-motion 立即到终态且 aria/inert 同步。
+
+---
+
+## 13. IX-10 锚定表面与格位稳定（候选，待人类签署）
+
+> 本节对应 `taste/principles.json` 的 T-012 / T-013，均为 **candidate**；人类签署前只作推导参照，不覆盖约束库。来源：Material 3 Search docked / Text fields、Apple HIG Search fields / Focus rings / Motion、Carbon Search、CSS UI outline、CSS Anchor Positioning / Floating UI 定位职责。
+
+- **T-012 定位与内容解耦**：锚定浮层（搜索弹层、配置菜单、命令面板）固定顶边与 pinned chrome（搜索框/筛选/关闭），内容只改变底边，空间不足由内容视口内部滚动承担；位置只在打开与边界变化时求解，筛选/输入处理器不得重算位置。底边随内容收缩是预期行为。
+- **T-013 焦点与支持槽位不改宿主格位**：焦点指示用不参与布局的通道（outline）；辅助提示/错误等支持文本进入预留槽位（可在输入卡外），显隐只切可见性/不透明度，不切 `display`/高度；初始布局不得被壳层过渡污染首帧测量。
+
+验收补充：
+- [ ] 锚定浮层打开与筛选/输入期间，顶边与 pinned 输入框矩形 Δ≤0.5px；内容长度变化体现在底边。
+- [ ] 定位函数只出现在 open / resize 路径，不出现在筛选/输入处理器。
+- [ ] 空态聚焦、首字、清空、失焦期间宿主卡片与输入框几何不变；支持提示槽位常驻布局。
+- [ ] 首次加载与 resize 不受布局过渡影响，输入框初始高度按真实宽度测量。
