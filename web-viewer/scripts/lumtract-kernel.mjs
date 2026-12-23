@@ -102,7 +102,7 @@ async function main() {
   if (cmd === 'probe') {
     if (!flags.surface) throw new Error('probe 需要 --surface <surface.json>');
     if (!flags.target) throw new Error('probe 需要 --target <file-or-url>');
-    if (!flags.probe) throw new Error('probe 需要 --probe <id>（当前支持 V-04）');
+    if (!flags.probe) throw new Error('probe 需要 --probe <id>（当前支持 V-04 / V-05）');
     const width = flags.width ? Number(flags.width) : undefined;
     const height = flags.height ? Number(flags.height) : undefined;
     if (width !== undefined && (!Number.isFinite(width) || width <= 0)) throw new Error('--width 必须是正数');

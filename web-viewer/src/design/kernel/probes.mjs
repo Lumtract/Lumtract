@@ -1,10 +1,12 @@
 /**
  * Lumtract · 目标探针（真实 Chrome）
  *
- * 第一扇活门：V-04「菜单/弹层硬改底色」。
- * 只做一件事：读取目标页面里显式声明的菜单/弹层容器，检查其匹配到的
- * CSS 声明中 background / border* / box-shadow 是否只引用声明 token，
- * 输出违和条目与具名改善项。
+ * 活门：
+ * - V-04「菜单/弹层硬改底色」：读取目标页面里显式声明的菜单/弹层容器，
+ *   检查 CSS 声明中 background / border* / box-shadow 是否只引用声明 token。
+ * - V-05「同类状态家族的形状通道一致性」：读目标页 selectors 的
+ *   base / hover / focus-visible / selected 状态矩阵，检查 border-radius
+ *   是否等于家族声明 token；只显形+排序，不改目标文件。
  *
  * 边界：
  * - 不是新审计层；复用 kernel 的 active surface 声明与目标浏览器能力。
@@ -20,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { KERNEL_VERSION } from './spec.mjs';
 
 export const PROBE_REPORT_SCHEMA = 'lumtract.probe-report/1';
-export const SUPPORTED_PROBES = ['V-04'];
+export const SUPPORTED_PROBES = ['V-04', 'V-05'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -170,6 +172,9 @@ async function launchPage(url, { width = 1440, height = 900 } = {}) {
         fail(result.exceptionDetails.exception?.description || result.exceptionDetails.text || 'evaluate failed');
       }
       return result.result.value;
+    },
+    send(method, params = {}) {
+      return cdp.send(method, params);
     },
     async close() {
       cdp.close();
@@ -442,7 +447,7 @@ function incompleteReport({ probe, surface, targetArg, targetSha, errors, missin
     target_sha256: targetSha ?? null,
     verdict: 'incomplete',
     summary: {
-      targets: probe?.targets?.length ?? 0,
+      targets: probe?.targets?.length ?? probe?.targetCount ?? 0,
       matchedTargets: 0,
       declarationsChecked: 0,
       violations: 0,
@@ -456,7 +461,389 @@ function incompleteReport({ probe, surface, targetArg, targetSha, errors, missin
   };
 }
 
+const V05_ALLOWED_STATES = ['base', 'hover', 'focus-visible', 'selected'];
+const V05_SHAPE_CHANNEL = 'border-radius';
+
+function normalizeV05Config(surface, probeId) {
+  if (!SUPPORTED_PROBES.includes(probeId)) {
+    fail(`unsupported probe: ${probeId} (supported: ${SUPPORTED_PROBES.join(', ')})`);
+  }
+  const config = surface?.probes?.[probeId];
+  if (!config || typeof config !== 'object') fail(`probe config missing: surface.probes.${probeId}`);
+  if (!Array.isArray(config.families) || config.families.length === 0) {
+    fail(`surface.probes.${probeId}.families must be a non-empty array`);
+  }
+  const seen = new Set();
+  const families = config.families.map((family, index) => {
+    const pathLabel = `surface.probes.${probeId}.families[${index}]`;
+    if (!family || typeof family !== 'object') fail(`${pathLabel} must be an object`);
+    const id = typeof family.id === 'string' ? family.id.trim() : '';
+    if (!id) fail(`${pathLabel}.id is required`);
+    if (seen.has(id)) fail(`duplicate family id: ${id}`);
+    seen.add(id);
+    if (!Array.isArray(family.selectors) || family.selectors.length === 0
+      || family.selectors.some((x) => typeof x !== 'string' || !x.trim())) {
+      fail(`${pathLabel}.selectors must be a non-empty string array`);
+    }
+    const states = Array.isArray(family.states) ? family.states : ['base', 'hover'];
+    if (states.length === 0 || states.some((state) => !V05_ALLOWED_STATES.includes(state))) {
+      fail(`${pathLabel}.states must be a non-empty subset of ${V05_ALLOWED_STATES.join('/')}`);
+    }
+    const shapeChannel = family.shapeChannel || V05_SHAPE_CHANNEL;
+    if (shapeChannel !== V05_SHAPE_CHANNEL) {
+      fail(`unsupported shapeChannel: ${shapeChannel} (supported: ${V05_SHAPE_CHANNEL})`);
+    }
+    const expectedToken = typeof family.expectedToken === 'string' ? family.expectedToken.trim() : '';
+    if (!/^--[A-Za-z0-9_-]+$/.test(expectedToken)) {
+      fail(`${pathLabel}.expectedToken must be a CSS custom property such as --radius-md`);
+    }
+    return {
+      id,
+      title: family.title || id,
+      selectors: family.selectors.map((x) => x.trim()),
+      states: [...new Set(states)],
+      shapeChannel,
+      expectedToken,
+    };
+  });
+  const prepare = Array.isArray(config.prepare) ? config.prepare : [];
+  const normalizedPrepare = prepare.map((step, index) => {
+    if (!step || typeof step !== 'object' || typeof step.click !== 'string' || !step.click.trim()) {
+      fail(`surface.probes.${probeId}.prepare[${index}].click must be a non-empty selector`);
+    }
+    return { click: step.click.trim() };
+  });
+  return {
+    id: probeId,
+    name: config.name || probeId,
+    title: config.title || '',
+    prepare: normalizedPrepare,
+    families,
+    targetCount: families.reduce((total, family) => total + family.selectors.length, 0),
+  };
+}
+
+function formatCorners(corners) {
+  if (!Array.isArray(corners) || corners.length === 0) return '';
+  return corners.every((corner) => corner === corners[0]) ? corners[0] : corners.join(' ');
+}
+
+function sameCorners(a, b) {
+  return Array.isArray(a) && Array.isArray(b) && a.length === b.length
+    && a.every((value, index) => value === b[index]);
+}
+
+async function readNodeCorners(page, nodeId) {
+  const result = await page.send('CSS.getComputedStyleForNode', { nodeId });
+  const values = new Map((result.computedStyle || []).map((item) => [item.name, item.value]));
+  return [
+    'border-top-left-radius',
+    'border-top-right-radius',
+    'border-bottom-right-radius',
+    'border-bottom-left-radius',
+  ].map((name) => values.get(name) || '');
+}
+
+async function resolveTokenShape(page, cache, token) {
+  if (cache.has(token)) return cache.get(token);
+  const raw = await page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(token)}).trim()`);
+  if (!raw) fail(`shape token missing on target: ${token}`);
+  const corners = await page.evaluate(`(() => {
+    const el = document.createElement('span');
+    el.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;border-radius:var(${token})';
+    document.documentElement.appendChild(el);
+    const cs = getComputedStyle(el);
+    const out = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
+    el.remove();
+    return out;
+  })()`);
+  if (!Array.isArray(corners) || corners.length !== 4 || corners.some((value) => !value)) {
+    fail(`shape token did not resolve to four corners: ${token}`);
+  }
+  const resolved = { token, raw, corners, shape: formatCorners(corners) };
+  cache.set(token, resolved);
+  return resolved;
+}
+
+async function measureV05Cell(page, { nodeId, selector, index, state }) {
+  if (state === 'selected') {
+    const previous = await page.evaluate(`(() => {
+      const el = document.querySelectorAll(${JSON.stringify(selector)})[${index}];
+      if (!el) return { missing: true };
+      const old = el.getAttribute('data-selection-state');
+      el.setAttribute('data-selection-state', 'selected');
+      return { missing: false, old };
+    })()`);
+    if (!previous || previous.missing) fail(`target element vanished before state read: ${selector}[${index}]`);
+    try {
+      return await readNodeCorners(page, nodeId);
+    } finally {
+      const restore = previous.old === null
+        ? "el.removeAttribute('data-selection-state')"
+        : `el.setAttribute('data-selection-state', ${JSON.stringify(previous.old)})`;
+      await page.evaluate(`(() => {
+        const el = document.querySelectorAll(${JSON.stringify(selector)})[${index}];
+        if (el) ${restore};
+      })()`).catch(() => {});
+    }
+  }
+  const forced = state === 'base' ? [] : state === 'hover' ? ['hover'] : ['focus', 'focus-visible'];
+  await page.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: forced });
+  try {
+    return await readNodeCorners(page, nodeId);
+  } finally {
+    await page.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }).catch(() => {});
+  }
+}
+
+async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, height = 900 } = {}) {
+  let probe = null;
+  const targetArg = String(target || '');
+  let targetSha = null;
+  let targetUrl = null;
+
+  try {
+    probe = normalizeV05Config(surface, probeId);
+    if (!targetArg) fail('target is required');
+    const resolved = path.resolve(targetArg);
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      targetUrl = pathToFileURL(resolved).href;
+      targetSha = sha256(fs.readFileSync(resolved));
+    } else if (/^https?:\/\//.test(targetArg)) {
+      targetUrl = targetArg;
+    } else {
+      fail(`target not readable: ${targetArg}`);
+    }
+  } catch (error) {
+    return incompleteReport({ probe, surface, targetArg, targetSha, errors: [String(error.message || error)] });
+  }
+
+  const page = await (async () => {
+    try {
+      return await launchPage(targetUrl, { width, height });
+    } catch (error) {
+      return { launchError: String(error.message || error) };
+    }
+  })();
+  if (page.launchError) {
+    return incompleteReport({ probe, surface, targetArg, targetSha, errors: [`browser: ${page.launchError}`] });
+  }
+
+  try {
+    for (const step of probe.prepare) {
+      const clicked = await page.evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(step.click)});
+        if (!el) return false;
+        el.click();
+        return true;
+      })()`);
+      if (!clicked) {
+        return incompleteReport({
+          probe, surface, targetArg, targetSha,
+          errors: [`prepare selector not found: ${step.click}`],
+        });
+      }
+      await sleep(80);
+    }
+
+    const selectorEntries = probe.families.flatMap((family) => family.selectors.map((selector) => ({ family: family.id, selector })));
+    const waitDeadline = Date.now() + 3000;
+    let missing = [];
+    for (;;) {
+      missing = [];
+      for (const entry of selectorEntries) {
+        const count = await page.evaluate(`document.querySelectorAll(${JSON.stringify(entry.selector)}).length`);
+        if (!count) missing.push({ family: entry.family, selector: entry.selector, reason: 'matched 0 elements' });
+      }
+      if (missing.length === 0 || Date.now() >= waitDeadline) break;
+      await sleep(80);
+    }
+    if (missing.length > 0) {
+      return incompleteReport({
+        probe, surface, targetArg, targetSha,
+        errors: missing.map((item) => `target selector matched 0 elements: ${item.selector} (${item.family})`),
+        missingSelectors: missing,
+      });
+    }
+
+    await page.send('DOM.enable');
+    await page.send('CSS.enable');
+    const { root } = await page.send('DOM.getDocument');
+    const tokenCache = new Map();
+    const families = [];
+    const violations = [];
+    let stateCells = 0;
+
+    for (const family of probe.families) {
+      const expected = await resolveTokenShape(page, tokenCache, family.expectedToken);
+      const familyReport = {
+        id: family.id,
+        title: family.title,
+        shapeChannel: family.shapeChannel,
+        expected: { token: expected.token, raw: expected.raw, corners: expected.corners, shape: expected.shape },
+        states: family.states,
+        selectors: [],
+      };
+
+      for (const selector of family.selectors) {
+        const { nodeIds } = await page.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+        if (!nodeIds || nodeIds.length === 0) {
+          return incompleteReport({
+            probe, surface, targetArg, targetSha,
+            errors: [`target selector matched 0 elements: ${selector} (${family.id})`],
+            missingSelectors: [{ family: family.id, selector, reason: 'matched 0 elements' }],
+          });
+        }
+        const perState = Object.fromEntries(family.states.map((state) => [state, []]));
+        for (let index = 0; index < nodeIds.length; index += 1) {
+          const nodeId = nodeIds[index];
+          for (const state of family.states) {
+            const corners = await measureV05Cell(page, { nodeId, selector, index, state });
+            perState[state].push({ corners, shape: formatCorners(corners) });
+            stateCells += 1;
+          }
+        }
+
+        const observed = {};
+        const matrix = {};
+        const mismatchedStates = [];
+        for (const state of family.states) {
+          const unique = new Map();
+          for (const cell of perState[state]) {
+            const key = cell.corners.join('|');
+            if (!unique.has(key)) unique.set(key, { corners: cell.corners, shape: cell.shape, count: 0 });
+            unique.get(key).count += 1;
+          }
+          const variants = [...unique.values()];
+          observed[state] = variants.map((variant) => variant.shape).join(' | ');
+          const matches = variants.length === 1 && sameCorners(variants[0].corners, expected.corners);
+          if (!matches) mismatchedStates.push(state);
+          matrix[state] = {
+            observed: observed[state],
+            expected: expected.shape,
+            matches,
+            variants: variants.map((variant) => ({ corners: variant.corners, shape: variant.shape, count: variant.count })),
+          };
+        }
+
+        const selectorReport = {
+          selector,
+          matchedElements: nodeIds.length,
+          status: mismatchedStates.length > 0 ? 'violations' : 'pass',
+          mismatchedStates,
+          matrix,
+        };
+        familyReport.selectors.push(selectorReport);
+
+        if (mismatchedStates.length > 0) {
+          const signature = sha256([
+            probeId, family.id, selector, family.shapeChannel, expected.corners.join(' '), mismatchedStates.join(','),
+          ].join('|')).slice(0, 8);
+          const observedAtPriority = observed[mismatchedStates.includes('hover') ? 'hover' : mismatchedStates[0]];
+          violations.push({
+            id: `V-05.${signature}`,
+            probe: probeId,
+            family: family.id,
+            target: selector,
+            channel: family.shapeChannel,
+            reason: 'shape-channel-mismatch',
+            observed,
+            expected: Object.fromEntries(family.states.map((state) => [state, expected.shape])),
+            observedAtPriority,
+            mismatchedStates,
+            matchedElements: nodeIds.length,
+            stateMatrix: matrix,
+            summary: `${selector} 在 ${mismatchedStates.join('/')} 状态为 ${observedAtPriority}，偏离 ${family.id} 预期 ${expected.shape}（${expected.token}）`,
+          });
+        }
+      }
+      families.push(familyReport);
+    }
+
+    violations.sort((a, b) => {
+      const hoverDelta = Number(b.mismatchedStates.includes('hover')) - Number(a.mismatchedStates.includes('hover'));
+      if (hoverDelta !== 0) return hoverDelta;
+      const stateDelta = b.mismatchedStates.length - a.mismatchedStates.length;
+      if (stateDelta !== 0) return stateDelta;
+      const populationDelta = b.matchedElements - a.matchedElements;
+      if (populationDelta !== 0) return populationDelta;
+      return `${a.family}|${a.target}`.localeCompare(`${b.family}|${b.target}`);
+    });
+    violations.forEach((violation, index) => { violation.rank = index + 1; });
+
+    const familyById = new Map(probe.families.map((family) => [family.id, family]));
+    const improvements = violations.map((violation) => {
+      const family = familyById.get(violation.family);
+      const expected = familyReportExpected(families, violation.family);
+      return {
+        id: `IMP-${violation.id}`,
+        violationId: violation.id,
+        probe: violation.probe,
+        title: `${violation.target} 的 border-radius 对齐 ${family.expectedToken}`,
+        target: violation.target,
+        family: violation.family,
+        property: family.shapeChannel,
+        currentValue: violation.observedAtPriority,
+        replacement: { property: family.shapeChannel, value: `var(${family.expectedToken})` },
+        change: `将 ${violation.target} 的 border-radius（${violation.mismatchedStates.join('/')} 状态：${violation.observedAtPriority}）对齐到 var(${family.expectedToken})（${expected.shape}）；V-05 只显形+排序，不改目标文件`,
+        acceptance: `同一探针在修改后的目标重跑：${violation.target} 在 ${family.states.join('/')} 的状态矩阵全部等于 ${expected.shape}，且不再偏离 ${family.id}`,
+      };
+    });
+
+    const pageErrors = [...new Set(page.errors || [])].sort();
+    return {
+      schema: PROBE_REPORT_SCHEMA,
+      kernelVersion: KERNEL_VERSION,
+      surface: { id: surface?.id ?? null, version: surface?.version ?? null },
+      probe: {
+        id: probe.id,
+        name: probe.name,
+        title: probe.title,
+        prepare: probe.prepare,
+        families: probe.families,
+      },
+      target: targetArg,
+      target_sha256: targetSha,
+      verdict: violations.length > 0 ? 'violations' : 'pass',
+      summary: {
+        families: probe.families.length,
+        targets: probe.targetCount,
+        matchedTargets: selectorEntries.length,
+        declarationsChecked: stateCells,
+        stateCells,
+        violations: violations.length,
+        improvements: improvements.length,
+        skipped: 0,
+      },
+      errors: [],
+      missingSelectors: [],
+      pageErrors,
+      families,
+      ranking: violations.map((violation) => ({
+        rank: violation.rank,
+        id: violation.id,
+        family: violation.family,
+        target: violation.target,
+        mismatchedStates: violation.mismatchedStates,
+        observedAtPriority: violation.observedAtPriority,
+      })),
+      violations,
+      improvements,
+    };
+  } catch (error) {
+    return incompleteReport({ probe, surface, targetArg, targetSha, errors: [String(error.message || error)] });
+  } finally {
+    await page.close();
+  }
+}
+
+function familyReportExpected(families, familyId) {
+  const family = families.find((item) => item.id === familyId);
+  return family?.expected || { shape: '' };
+}
+
 export async function runProbe({ target, surface, probeId = 'V-04', width = 1440, height = 900 } = {}) {
+  if (probeId === 'V-05') return runV05Probe({ target, surface, probeId, width, height });
   let probe = null;
   let targetArg = String(target || '');
   let targetSha = null;

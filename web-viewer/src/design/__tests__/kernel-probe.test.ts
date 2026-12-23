@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { auditV04Declaration, findChrome, runProbe as runProbeRaw } from '../kernel/probes.mjs';
@@ -203,5 +203,143 @@ describe('V-04 违和探针（声明来源）', () => {
     });
     expect(report.verdict).toBe('incomplete');
     expect(report.errors[0]).toContain('probe config missing');
+  });
+});
+
+
+const V05_SURFACE = {
+  schema: 'lumtract.surface/1',
+  id: 'probe.v05.fixture',
+  version: '1.0.0',
+  traits: ['overlay-pane'],
+  constraints: {},
+  probes: {
+    'V-05': {
+      name: 'state-family-shape-consistency',
+      title: '同类状态家族的形状通道一致性',
+      prepare: [{ click: '#open' }],
+      families: [{
+        id: 'rows',
+        title: '列表行家族',
+        selectors: ['.row-good', '.row-hover', '.search-result'],
+        states: ['base', 'hover', 'focus-visible', 'selected'],
+        shapeChannel: 'border-radius',
+        expectedToken: '--radius-md',
+      }],
+    },
+  },
+};
+
+function writeV05Fixture(name: string, css: string): string {
+  const file = join(tmpRoot, name);
+  writeFileSync(file, `<!doctype html>
+<html><head><meta charset="utf-8"><style>
+:root { --radius-md: 8px; }
+${css}
+</style></head>
+<body>
+  <button id="open" type="button">open</button>
+  <div class="row-good">good</div>
+  <div class="row-hover">hover</div>
+  <script>
+    document.getElementById('open').addEventListener('click', () => {
+      const el = document.createElement('div');
+      el.className = 'search-result';
+      el.textContent = 'result';
+      document.body.appendChild(el);
+    });
+  </script>
+</body></html>
+`, 'utf8');
+  return file;
+}
+
+describe('V-05 状态家族形状通道一致性（状态矩阵）', () => {
+  it.skipIf(!CHROME)('真实 Chrome：hover 状态破坏形状必须红，并按状态矩阵排序；不改目标文件，修正后转绿', async () => {
+    const css = `
+.row-good, .row-hover { border-radius: var(--radius-md); }
+.row-hover:hover { border-radius: 0px; }
+.search-result { border-radius: 0px; }`;
+    const target = writeV05Fixture('v05-mutant.html', css);
+    const before = readFileSync(target, 'utf8');
+    const report = await runProbe({ target, surface: V05_SURFACE, probeId: 'V-05' });
+
+    expect(report.verdict).toBe('violations');
+    expect(report.summary.families).toBe(1);
+    expect(report.summary.targets).toBe(3);
+    expect(report.summary.matchedTargets).toBe(3);
+    expect(report.summary.stateCells).toBe(12);
+    expect(report.violations).toHaveLength(2);
+    expect(report.ranking.map((item: any) => item.target)).toEqual(['.search-result', '.row-hover']);
+
+    const resultViolation = report.violations.find((v: any) => v.target === '.search-result');
+    expect(resultViolation).toMatchObject({
+      rank: 1,
+      family: 'rows',
+      channel: 'border-radius',
+      reason: 'shape-channel-mismatch',
+      mismatchedStates: ['base', 'hover', 'focus-visible', 'selected'],
+      observed: { base: '0px', hover: '0px', 'focus-visible': '0px', selected: '0px' },
+      expected: { base: '8px', hover: '8px', 'focus-visible': '8px', selected: '8px' },
+    });
+    expect(resultViolation.stateMatrix.hover.matches).toBe(false);
+
+    const hoverViolation = report.violations.find((v: any) => v.target === '.row-hover');
+    expect(hoverViolation).toMatchObject({
+      rank: 2,
+      mismatchedStates: ['hover'],
+      observed: { base: '8px', hover: '0px', 'focus-visible': '8px', selected: '8px' },
+    });
+
+    const improvement = report.improvements.find((i: any) => i.target === '.search-result');
+    expect(improvement).toMatchObject({
+      violationId: resultViolation.id,
+      property: 'border-radius',
+      replacement: { property: 'border-radius', value: 'var(--radius-md)' },
+      currentValue: '0px',
+    });
+    expect(improvement.change).toContain('只显形+排序');
+    expect(improvement.change).not.toContain('apply');
+    expect(readFileSync(target, 'utf8')).toBe(before);
+
+    const fixedCss = `
+.row-good, .row-hover, .search-result { border-radius: var(--radius-md); }
+.row-hover:hover { border-radius: var(--radius-md); }`;
+    const fixed = writeV05Fixture('v05-fixed.html', fixedCss);
+    const after = await runProbe({ target: fixed, surface: V05_SURFACE, probeId: 'V-05' });
+    expect(after.verdict).toBe('pass');
+    expect(after.summary.stateCells).toBe(12);
+    expect(after.summary.violations).toBe(0);
+    expect(after.violations).toEqual([]);
+    expect(after.improvements).toEqual([]);
+    expect(after.ranking).toEqual([]);
+  });
+
+  it.skipIf(!CHROME)('prepare 点击目标不存在时返回 incomplete，不静默 pass', async () => {
+    const target = writeV05Fixture('v05-missing-prepare.html', '.row-good, .row-hover, .search-result { border-radius: var(--radius-md); }');
+    const surface = {
+      ...V05_SURFACE,
+      probes: {
+        'V-05': { ...V05_SURFACE.probes['V-05'], prepare: [{ click: '#no-such-open' }] },
+      },
+    };
+    const report = await runProbe({ target, surface, probeId: 'V-05' });
+    expect(report.verdict).toBe('incomplete');
+    expect(report.errors.join('\n')).toContain('prepare selector not found: #no-such-open');
+  });
+
+  it('V-05 配置缺 expectedToken 时返回 incomplete，不猜形状基线', async () => {
+    const surface = {
+      ...V05_SURFACE,
+      probes: {
+        'V-05': {
+          ...V05_SURFACE.probes['V-05'],
+          families: [{ ...V05_SURFACE.probes['V-05'].families[0], expectedToken: '' }],
+        },
+      },
+    };
+    const report = await runProbe({ target: '/does/not/matter.html', surface, probeId: 'V-05' });
+    expect(report.verdict).toBe('incomplete');
+    expect(report.errors.join('\n')).toContain('expectedToken');
   });
 });
