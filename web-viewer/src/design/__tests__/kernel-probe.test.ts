@@ -26,6 +26,11 @@ const SURFACE = {
   constraints: {},
   probes: {
     'V-04': {
+      tierSource: {
+        constraint: 'R-001',
+        hardness: 'steel',
+        source: 'web-viewer/public/docs/constraints.md#R-001 [PHYS] 钢铁（Alpha 合成；预计算不透明令牌，不在多层叠 Alpha）',
+      },
       name: 'menu-surface-token',
       title: '菜单/弹层表面、边框、阴影只引用声明 token',
       targets: ['.menu', '.modal', '.suggestion-menu'],
@@ -236,6 +241,10 @@ const V05_SURFACE = {
   constraints: {},
   probes: {
     'V-05': {
+      tierSource: {
+        tasteCandidate: 'T-005',
+        source: 'taste/principles.json#T-005',
+      },
       name: 'state-family-shape-consistency',
       title: '同类状态家族的形状通道一致性',
       prepare: [{ click: '#open' }],
@@ -553,5 +562,85 @@ describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
     expect(v04Report.tier).toBe('must-pass');
     expect(v04Report.verdict).toBe('must-pass');
     expect(v04Report.summary.mustPass.failed).toBeGreaterThan(0);
+  });
+});
+
+describe('T1–T2 · 档位必须有来源，不得手填无锚', () => {
+  it('T1 · must-pass 缺 tierSource / 约束 ID / 硬度 / 来源指针 ⇒ incomplete 具名红，不产生绿灯', async () => {
+    const base = SURFACE.probes['V-04'];
+    const source = base.tierSource;
+    const cases = [
+      ['missing tierSource', undefined, /tier source missing/],
+      ['missing constraint ID', { ...source, constraint: '' }, /constraint \(constraint ID\) is required/],
+      ['missing hardness', { ...source, hardness: '' }, /hardness is required/],
+      ['missing source pointer', { ...source, source: '' }, /source \(source pointer\) is required/],
+    ];
+    for (const [label, tierSource, pattern] of cases) {
+      const probe = { ...base } as Record<string, unknown>;
+      if (tierSource === undefined) delete probe.tierSource;
+      else probe.tierSource = tierSource;
+      const report = await runProbe({
+        target: '/does/not/matter.html',
+        surface: { ...SURFACE, probes: { 'V-04': probe } },
+        probeId: 'V-04',
+      });
+      expect(report.verdict, label).toBe('incomplete');
+      expect(report.verdict, label).not.toBe('pass');
+      expect(report.errors.join('\n'), label).toMatch(pattern as RegExp);
+    }
+  });
+
+  it('T1b · ADR-0003/0004 硬度-来源一致性：advisory 缺源、钻石配非派生源、钢铁配非钢铁源、clay 冒充必须过均具名 incomplete', async () => {
+    const badCases: Array<[string, Record<string, unknown>, RegExp]> = [
+      ['diamond with root [PHYS] source', { constraint: 'P-001', hardness: 'diamond', source: '[PHYS] 钻石（韦伯定律）' }, /diamond requires a pointer containing \[派生自\] or \[新原语: 认知架构\]/],
+      ['diamond with empirical new primitive', { constraint: 'N-021', hardness: 'diamond', source: '[新原语: 实证发现] 一次实验' }, /实证发现.*cannot support diamond/],
+      ['steel with non-steel source', { constraint: 'D-001', hardness: 'steel', source: '[ENG] 陶土' }, /steel requires a steel source pointer/],
+      ['unknown constraint', { constraint: 'P-999', hardness: 'diamond', source: '[派生自 P-999]' }, /tier source constraint not found/],
+      ['clay hardness on must-pass', { constraint: 'L-001', hardness: 'clay', source: '[ENG] 陶土' }, /clay cannot back must-pass/],
+    ];
+    for (const [label, tierSource, pattern] of badCases) {
+      const report = await runProbe({
+        target: '/does/not/matter.html',
+        surface: {
+          ...SURFACE,
+          probes: { 'V-04': { ...SURFACE.probes['V-04'], tierSource } },
+        },
+        probeId: 'V-04',
+      });
+      expect(report.verdict, label).toBe('incomplete');
+      expect(report.errors.join('\n'), label).toMatch(pattern);
+    }
+  });
+
+  it('T2 · negotiable 无陶土/品味候选指向 ⇒ incomplete 具名红；非陶土约束、未知品味候选同样拒绝', async () => {
+    const base = V05_SURFACE.probes['V-05'];
+    const cases: Array<[string, unknown, RegExp]> = [
+      ['no pointer', { source: 'anything' }, /must point to a clay constraint or taste candidate/],
+      ['missing tierSource', undefined, /tier source missing/],
+      ['diamond constraint', { constraint: 'P-001' }, /must point to clay constraint or taste candidate/],
+      ['unknown taste candidate', { tasteCandidate: 'T-999' }, /taste candidate not found/],
+    ];
+    for (const [label, tierSource, pattern] of cases) {
+      const probe = { ...base } as Record<string, unknown>;
+      if (tierSource === undefined) delete probe.tierSource;
+      else probe.tierSource = tierSource;
+      const report = await runProbe({
+        target: '/does/not/matter.html',
+        surface: { ...V05_SURFACE, probes: { 'V-05': probe } },
+        probeId: 'V-05',
+      });
+      expect(report.verdict, label).toBe('incomplete');
+      expect(report.verdict, label).not.toBe('pass');
+      expect(report.errors.join('\n'), label).toMatch(pattern);
+    }
+  });
+
+  it.skipIf(!CHROME)('T6 · 补完后报告两次逐字节一致，tierSource 在报告中可见', async () => {
+    const target = writeHtml('t6.html', GOOD_CSS);
+    const first = await runProbe({ target, surface: SURFACE, probeId: 'V-04' });
+    const second = await runProbe({ target, surface: SURFACE, probeId: 'V-04' });
+    expect(first.verdict).toBe('pass');
+    expect(first.tierSource).toEqual(SURFACE.probes['V-04'].tierSource);
+    expect(JSON.stringify(first)).toBe(JSON.stringify(second));
   });
 });

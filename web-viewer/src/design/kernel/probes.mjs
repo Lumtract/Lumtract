@@ -13,6 +13,9 @@
  * 边界：
  * - 不是新审计层；复用 kernel 的 active surface 声明与目标浏览器能力。
  * - 档位固定、按结构判定：不能把可商议提示自称 must-pass/diamond；措辞不改判。
+ * - 档位必须有 tierSource 来源（ADR-0003/0004 硬度-来源一致）：must-pass 须有约束 ID +
+ *   硬度 + 来源指针（V-04 = R-001 steel）；negotiable 须指向陶土约束或品味候选
+ *   （V-05 = T-005）；缺源/不一致具名 incomplete。
  * - 缺 Chrome、缺探针绑定、目标 selector 不存在时 → incomplete，不冒充 pass。
  */
 import fs from 'node:fs';
@@ -21,7 +24,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { KERNEL_VERSION } from './spec.mjs';
+import { KERNEL_VERSION, loadSpec } from './spec.mjs';
 
 export const PROBE_REPORT_SCHEMA = 'lumtract.probe-report/1';
 export const SUPPORTED_PROBES = ['V-04', 'V-05'];
@@ -35,6 +38,11 @@ const TIER_ALIASES = Object.freeze({
   advisory: 'negotiable',
   negotiable: 'negotiable',
 });
+let tierSpecCache = null;
+const getTierSpec = () => {
+  if (!tierSpecCache) tierSpecCache = loadSpec();
+  return tierSpecCache;
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -423,7 +431,96 @@ function replaceColorValue(value, token) {
 /**
  * 分档不靠措辞：V-04 = 必须过（must-pass），V-05 = 可商议（negotiable）。
  * 探针/SDK 只能遵守固定档位，不能自称钻石；必须过也不接受意图/品味裁决覆盖。
+ * 档位还必须有来源（ADR-0003 / ADR-0004 硬度-来源一致性），不接受手填无锚档位：
+ * - must-pass：constraint ID + hardness（diamond|steel）+ source 指针；
+ *   diamond 的来源指针须含 [派生自] 或 [新原语: 认知架构]，钢铁须含钢铁来源；
+ *   无依据、缺源、约束不存在或硬度不一致 → 具名 incomplete。
+ * - negotiable：tierSource 必须指向陶土约束（registry 中 hardness=clay）或品味候选（T-xxx）。
  */
+function readTierSource(config, probeId) {
+  const hasCamel = config?.tierSource !== undefined;
+  const hasSnake = config?.tier_source !== undefined;
+  if (hasCamel && hasSnake) {
+    fail(`tier source ambiguous: surface.probes.${probeId} declares both tierSource and tier_source; use one`);
+  }
+  const raw = hasCamel ? config.tierSource : config.tier_source;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    fail(`tier source missing: surface.probes.${probeId}.tierSource is required for ${PROBE_TIERS[probeId]} (must-pass needs constraint ID + hardness + source pointer; negotiable needs clay constraint or taste candidate)`);
+  }
+  return raw;
+}
+
+function normalizeMustPassSource(raw, probeId) {
+  const spec = getTierSpec();
+  const at = `surface.probes.${probeId}.tierSource`;
+  const constraintId = typeof raw.constraint === 'string' ? raw.constraint.trim() : '';
+  const hardness = typeof raw.hardness === 'string' ? raw.hardness.trim() : '';
+  const source = typeof raw.source === 'string' ? raw.source.trim() : '';
+  if (!constraintId) fail(`tier source incomplete: ${at}.constraint (constraint ID) is required for must-pass`);
+  if (!hardness) fail(`tier source incomplete: ${at}.hardness is required for must-pass`);
+  if (!source) fail(`tier source incomplete: ${at}.source (source pointer) is required for must-pass`);
+  if (!['diamond', 'steel'].includes(hardness)) {
+    fail(`must-pass hardness rejected: ${at}.hardness=${JSON.stringify(hardness)}; clay cannot back must-pass`);
+  }
+  const constraint = spec.constraintById[constraintId];
+  if (!constraint) fail(`tier source constraint not found: ${at}.constraint=${constraintId}`);
+  if (constraint.hardness !== hardness) {
+    fail(`tier source hardness mismatch: ${at} declares ${probeId} as ${hardness}, but ${constraintId} is ${constraint.hardness}`);
+  }
+  if (hardness === 'diamond') {
+    const newPrimitiveTags = [...source.matchAll(/新原语\s*[:：]\s*([^\]\n]+)/g)].map((m) => m[1].trim());
+    if (newPrimitiveTags.some((tag) => /实证发现/.test(tag))) {
+      fail(`hardness-source mismatch: ${at}.source [新原语: 实证发现] cannot support diamond`);
+    }
+    for (const tag of newPrimitiveTags) {
+      if (!/^认知架构(?:\b|[-—:：\s]|$)/.test(tag)) {
+        fail(`hardness-source mismatch: ${at}.source has unclassified [新原语: ${tag}]; diamond requires [派生自] or [新原语: 认知架构]`);
+      }
+    }
+    if (!/派生自/.test(source) && !newPrimitiveTags.some((tag) => /^认知架构(?:\b|[-—:：\s]|$)/.test(tag))) {
+      fail(`hardness-source mismatch: ${at}.source diamond requires a pointer containing [派生自] or [新原语: 认知架构]`);
+    }
+  } else if (!/钢铁/.test(source)) {
+    fail(`hardness-source mismatch: ${at}.source steel requires a steel source pointer ([PHYS] 钢铁)`);
+  }
+  return { constraint: constraintId, hardness, source };
+}
+
+function normalizeNegotiableSource(raw, probeId) {
+  const spec = getTierSpec();
+  const at = `surface.probes.${probeId}.tierSource`;
+  const constraintId = typeof raw.constraint === 'string' ? raw.constraint.trim() : '';
+  const candidate = typeof raw.tasteCandidate === 'string'
+    ? raw.tasteCandidate.trim()
+    : (typeof raw.taste_candidate === 'string' ? raw.taste_candidate.trim() : '');
+  const hardness = typeof raw.hardness === 'string' ? raw.hardness.trim() : '';
+  const source = typeof raw.source === 'string' ? raw.source.trim() : '';
+  if (!constraintId && !candidate) {
+    fail(`tier source missing: ${at} must point to a clay constraint or taste candidate for negotiable`);
+  }
+  if (hardness && hardness !== 'clay') {
+    fail(`negotiable hardness rejected: ${at}.hardness=${JSON.stringify(hardness)}; negotiable resolves to clay or a taste candidate`);
+  }
+  if (constraintId) {
+    const constraint = spec.constraintById[constraintId];
+    if (!constraint) fail(`tier source constraint not found: ${at}.constraint=${constraintId}`);
+    if (constraint.hardness !== 'clay') {
+      fail(`negotiable tier source rejected: ${at}.constraint=${constraintId} is ${constraint.hardness}; negotiable must point to clay constraint or taste candidate`);
+    }
+  }
+  if (candidate) {
+    if (!/^T-\d{3}$/.test(candidate)) fail(`taste candidate malformed: ${at}.tasteCandidate=${JSON.stringify(candidate)}`);
+    const principle = (spec.principles || []).find((item) => item.id === candidate);
+    if (!principle) fail(`taste candidate not found: ${at}.tasteCandidate=${candidate}`);
+  }
+  const normalized = {};
+  if (constraintId) normalized.constraint = constraintId;
+  if (candidate) normalized.tasteCandidate = candidate;
+  if (hardness) normalized.hardness = hardness;
+  if (source) normalized.source = source;
+  return normalized;
+}
+
 function assertTierContract(config, probeId) {
   const tier = PROBE_TIERS[probeId];
   if (!tier) fail(`probe has no fixed tier: ${probeId}`);
@@ -444,7 +541,11 @@ function assertTierContract(config, probeId) {
       fail(`decision override rejected: ${probeId} is must-pass; intent/taste ruling cannot override diamond`);
     }
   }
-  return tier;
+  const rawSource = readTierSource(config, probeId);
+  const tierSource = tier === 'must-pass'
+    ? normalizeMustPassSource(rawSource, probeId)
+    : normalizeNegotiableSource(rawSource, probeId);
+  return { tier, tierSource };
 }
 
 function normalizeDecisions(config, probeId, tier) {
@@ -487,7 +588,7 @@ function normalizeConfig(surface, probeId) {
   if (!SUPPORTED_PROBES.includes(probeId)) fail(`unsupported probe: ${probeId} (supported: ${SUPPORTED_PROBES.join(', ')})`);
   const config = surface?.probes?.[probeId];
   if (!config || typeof config !== 'object') fail(`probe config missing: surface.probes.${probeId}`);
-  const tier = assertTierContract(config, probeId);
+  const { tier, tierSource } = assertTierContract(config, probeId);
   if (!Array.isArray(config.targets) || config.targets.length === 0 || config.targets.some((x) => typeof x !== 'string' || !x.trim())) {
     fail(`surface.probes.${probeId}.targets must be a non-empty string array`);
   }
@@ -505,6 +606,7 @@ function normalizeConfig(surface, probeId) {
   return {
     id: probeId,
     tier,
+    tierSource,
     name: config.name || probeId,
     title: config.title || '',
     targets: config.targets.map((x) => x.trim()),
@@ -525,6 +627,7 @@ function incompleteReport({ probe, surface, targetArg, targetSha, errors, missin
     target: targetArg,
     target_sha256: targetSha ?? null,
     tier: probe?.tier ?? null,
+    tierSource: probe?.tierSource ?? null,
     verdict: 'incomplete',
     summary: {
       targets: probe?.targets?.length ?? probe?.targetCount ?? 0,
@@ -555,7 +658,7 @@ function normalizeV05Config(surface, probeId) {
   }
   const config = surface?.probes?.[probeId];
   if (!config || typeof config !== 'object') fail(`probe config missing: surface.probes.${probeId}`);
-  const tier = assertTierContract(config, probeId);
+  const { tier, tierSource } = assertTierContract(config, probeId);
   if (!Array.isArray(config.families) || config.families.length === 0) {
     fail(`surface.probes.${probeId}.families must be a non-empty array`);
   }
@@ -602,6 +705,7 @@ function normalizeV05Config(surface, probeId) {
   return {
     id: probeId,
     tier,
+    tierSource,
     name: config.name || probeId,
     title: config.title || '',
     prepare: normalizedPrepare,
@@ -913,6 +1017,7 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       probe: {
         id: probe.id,
         tier: probe.tier,
+        tierSource: probe.tierSource,
         name: probe.name,
         title: probe.title,
         prepare: probe.prepare,
@@ -921,6 +1026,7 @@ async function runV05Probe({ target, surface, probeId = 'V-05', width = 1440, he
       target: targetArg,
       target_sha256: targetSha,
       tier: probe.tier,
+      tierSource: probe.tierSource,
       verdict: advisories.length > 0 ? 'negotiable' : 'pass',
       summary: {
         families: probe.families.length,
@@ -1093,6 +1199,7 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
       probe: {
         id: probe.id,
         tier: probe.tier,
+        tierSource: probe.tierSource,
         name: probe.name,
         title: probe.title,
         targets: probe.targets,
@@ -1102,6 +1209,7 @@ export async function runProbe({ target, surface, probeId = 'V-04', width = 1440
       target: targetArg,
       target_sha256: targetSha,
       tier: probe.tier,
+      tierSource: probe.tierSource,
       verdict: violations.length > 0 ? 'must-pass' : 'pass',
       summary: {
         targets: probe.targets.length,
