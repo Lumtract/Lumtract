@@ -62,7 +62,7 @@ function DemoItem({
 export const Default: Story = {
   render: () => (
     <div style={{ width: 340 }}>
-      <div className="lumtact-ses">
+      <div className="lumtact-ses" data-focus-scroll="">
         <div className="lumtact-ses__head">
           <span>会话 · 3</span>
           <button type="button" className="lumtact-btn lumtact-btn--ghost lumtact-btn--sm">

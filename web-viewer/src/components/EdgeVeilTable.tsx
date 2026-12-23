@@ -105,11 +105,13 @@ export function EdgeVeilTable<T>({
     <div
       className={`lumtact-table ${canLeft ? 'can-l' : ''} ${canRight ? 'can-r' : ''}`}
       data-tier={tier}
+      data-focus-clip=""
       style={tableStyle}
     >
       <div
         ref={scrollRef}
         className="lumtact-table__scroll"
+        data-focus-scroll=""
         style={{ maxHeight }}
       >
         <table className="lumtact-table__el" style={{ minWidth }}>
@@ -149,8 +151,11 @@ export function EdgeVeilTable<T>({
                       }
                     }}
                   >
-                    {columns.map((c) => (
+                    {columns.map((c, colIndex) => (
                       <td key={c.key} style={{ textAlign: c.align ?? 'left' }}>
+                        {colIndex === 0 && (
+                          <span className="lumtact-table__ring" aria-hidden="true" />
+                        )}
                         {c.render
                           ? c.render(row)
                           : String((row as Record<string, unknown>)[c.key] ?? '')}

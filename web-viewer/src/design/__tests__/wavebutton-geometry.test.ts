@@ -13,6 +13,7 @@ import { CONTEXT_TOKEN_NAMES, resolveContextTokens } from '../context-tokens';
 const DESIGN_DIR = join(__dirname, '..');
 const TOKENS_CSS = readFileSync(join(DESIGN_DIR, 'lumtact-tokens.css'), 'utf-8');
 const LUMTACT_CSS = readFileSync(join(DESIGN_DIR, 'lumtact.css'), 'utf-8');
+const SESSIONS_CSS = readFileSync(join(DESIGN_DIR, 'lumtact-sessions.css'), 'utf-8');
 const CSS_LIGHT = parseCssVars(TOKENS_CSS, "[data-theme='light']");
 
 const CHROME_CANDIDATES = [
@@ -57,6 +58,69 @@ interface BrowserMeasurements {
   table: {
     cssVar: string;
     veilTopLeftRadius: string;
+    rowOutlineWidth: number;
+    rowOutlineOffset: number;
+    rowOutlineStyle: string;
+    ringDisplay: string;
+    ringPosition: string;
+    ringBorderWidth: number;
+    ringZIndex: string;
+    headerCornerRadius: string;
+    lastCellCornerRadius: string;
+    evenRowBackground: string;
+    evenRowCellBackground: string;
+    reach: number;
+    rowWidthDelta: number;
+    rowHeightDelta: number;
+    tableWidthDelta: number;
+    ringLeftDelta: number;
+    ringTopDelta: number;
+    ringRightDelta: number;
+    ringBottomDelta: number;
+    overflowX: string;
+    overflowY: string;
+    clipMargin: string;
+    scrollPaddingTop: string;
+    scrollPaddingRight: string;
+    scrollPaddingBottom: string;
+    scrollPaddingLeft: string;
+    scrollMarginLeft: string;
+    scrollMarginTop: string;
+    scrollMarginRight: string;
+    scrollMarginBottom: string;
+    scrollLeftStart: number;
+    scrollLeftEnd: number;
+    scrollMax: number;
+    ringLeftAtStart: number;
+    ringRightAtEnd: number;
+  };
+  session: {
+    itemLeftDelta: number;
+    itemWidthDelta: number;
+    itemWidth: number;
+    wrapWidth: number;
+    paddingTop: string;
+    paddingRight: string;
+    paddingBottom: string;
+    paddingLeft: string;
+    marginLeft: string;
+    marginTop: string;
+    scrollPaddingTop: string;
+    scrollPaddingLeft: string;
+    scrollTop: number;
+    overflowY: string;
+    outlineWidth: number;
+    outlineOffset: number;
+    outlineStyle: string;
+    ringInside: boolean;
+    ringLeft: number;
+    ringTop: number;
+    ringRight: number;
+    ringBottom: number;
+    containerLeft: number;
+    containerTop: number;
+    containerRight: number;
+    containerBottom: number;
   };
   htmlFontSize: string;
 }
@@ -69,7 +133,7 @@ function measureInChrome(
 <html lang="zh" data-theme="light" style="font-size:16px">
 <head>
 <meta charset="utf-8">
-<style>${TOKENS_CSS}\n${LUMTACT_CSS}</style>
+<style>${TOKENS_CSS}\n${LUMTACT_CSS}\n${SESSIONS_CSS}</style>
 <style>*, *::before, *::after { transition: none !important; }</style>
 </head>
 <body>
@@ -80,6 +144,9 @@ const varNames = ${JSON.stringify(CONTEXT_TOKEN_NAMES)};
 const btn = document.querySelector('.lumtact-btn--primary');
 const secondary = document.querySelector('.lumtact-btn--secondary');
 const table = document.querySelector('.lumtact-table');
+const tableScroll = table.querySelector('.lumtact-table__scroll');
+const tableRow = table.querySelector('tbody tr');
+const tableRing = tableRow.querySelector('.lumtact-table__ring');
 
 function apply(vars) {
   for (const name of varNames) document.documentElement.style.removeProperty(name);
@@ -142,15 +209,118 @@ apply(variants.contrastMore);
 const moreBorder = getComputedStyle(secondary).borderTopColor;
 apply(variants.base);
 
+const tableBefore = table.getBoundingClientRect();
+const rowBefore = tableRow.getBoundingClientRect();
+tableRow.focus();
+const tableAfter = table.getBoundingClientRect();
+const rowAfter = tableRow.getBoundingClientRect();
+const tableRingRect = tableRing.getBoundingClientRect();
+const tableScrollRect = tableScroll.getBoundingClientRect();
+const tableFocusStyle = getComputedStyle(tableRow);
+const ringStyle = getComputedStyle(tableRing);
+const tableStyle = getComputedStyle(table);
+const tableScrollStyle = getComputedStyle(tableScroll);
+const tableReach = reach;
+const ringAtStart = tableRingRect.left - tableScrollRect.left;
+tableScroll.scrollLeft = tableScroll.scrollWidth - tableScroll.clientWidth;
+const tableRingRectEnd = tableRing.getBoundingClientRect();
+const tableScrollRectEnd = tableScroll.getBoundingClientRect();
+const tableResult = {
+  cssVar: table.style.getPropertyValue('--lumtact-table-child-radius').trim(),
+  veilTopLeftRadius: getComputedStyle(table, '::before').borderTopLeftRadius,
+  rowOutlineWidth: parseFloat(tableFocusStyle.outlineWidth),
+  rowOutlineOffset: parseFloat(tableFocusStyle.outlineOffset),
+  rowOutlineStyle: tableFocusStyle.outlineStyle,
+  ringDisplay: ringStyle.display,
+  ringPosition: ringStyle.position,
+  ringBorderWidth: parseFloat(ringStyle.borderTopWidth),
+  ringZIndex: ringStyle.zIndex,
+  headerCornerRadius: getComputedStyle(table.querySelector('thead th')).borderTopLeftRadius,
+  lastCellCornerRadius: getComputedStyle(table.querySelector('tbody tr:last-child td')).borderBottomLeftRadius,
+  evenRowBackground: getComputedStyle(table.querySelectorAll('tbody tr')[1]).backgroundColor,
+  evenRowCellBackground: getComputedStyle(table.querySelectorAll('tbody tr')[1].querySelector('td')).backgroundColor,
+  reach: tableReach,
+  rowWidthDelta: rowAfter.width - rowBefore.width,
+  rowHeightDelta: rowAfter.height - rowBefore.height,
+  tableWidthDelta: tableAfter.width - tableBefore.width,
+  ringLeftDelta: tableRingRect.left - (rowAfter.left - tableReach),
+  ringTopDelta: tableRingRect.top - (rowAfter.top - tableReach),
+  ringRightDelta: tableRingRect.right - (rowAfter.right + tableReach),
+  ringBottomDelta: tableRingRect.bottom - (rowAfter.bottom + tableReach),
+  overflowX: tableStyle.overflowX,
+  overflowY: tableStyle.overflowY,
+  clipMargin: tableStyle.overflowClipMargin,
+  scrollPaddingTop: tableScrollStyle.scrollPaddingTop,
+  scrollPaddingRight: tableScrollStyle.scrollPaddingRight,
+  scrollPaddingBottom: tableScrollStyle.scrollPaddingBottom,
+  scrollPaddingLeft: tableScrollStyle.scrollPaddingLeft,
+  scrollMarginLeft: tableScrollStyle.marginLeft,
+  scrollMarginTop: tableScrollStyle.marginTop,
+  scrollMarginRight: tableScrollStyle.marginRight,
+  scrollMarginBottom: tableScrollStyle.marginBottom,
+  scrollLeftStart: 0,
+  scrollLeftEnd: tableScroll.scrollLeft,
+  scrollMax: tableScroll.scrollWidth - tableScroll.clientWidth,
+  ringLeftAtStart: ringAtStart,
+  ringRightAtEnd: tableRingRectEnd.right - tableScrollRectEnd.right,
+};
+
+const sessionWrap = document.getElementById('session-wrap');
+const session = sessionWrap.querySelector('.lumtact-ses');
+const sessionItems = [...session.querySelectorAll('.lumtact-ses__item')];
+const sessionItem = sessionItems[sessionItems.length - 1];
+const sessionItemBefore = sessionItem.getBoundingClientRect();
+sessionItem.focus();
+const sessionRect = session.getBoundingClientRect();
+const sessionItemAfter = sessionItem.getBoundingClientRect();
+const sessionStyle = getComputedStyle(session);
+const sessionItemStyle = getComputedStyle(sessionItem);
+const sessionRing = {
+  left: sessionItemAfter.left - tableReach,
+  top: sessionItemAfter.top - tableReach,
+  right: sessionItemAfter.right + tableReach,
+  bottom: sessionItemAfter.bottom + tableReach,
+};
+const sessionResult = {
+  itemLeftDelta: sessionItemAfter.left - sessionItemBefore.left,
+  itemWidthDelta: sessionItemAfter.width - sessionItemBefore.width,
+  itemWidth: sessionItemAfter.width,
+  wrapWidth: sessionWrap.getBoundingClientRect().width,
+  paddingTop: sessionStyle.paddingTop,
+  paddingRight: sessionStyle.paddingRight,
+  paddingBottom: sessionStyle.paddingBottom,
+  paddingLeft: sessionStyle.paddingLeft,
+  marginLeft: sessionStyle.marginLeft,
+  marginTop: sessionStyle.marginTop,
+  scrollPaddingTop: sessionStyle.scrollPaddingTop,
+  scrollPaddingLeft: sessionStyle.scrollPaddingLeft,
+  scrollTop: session.scrollTop,
+  overflowY: sessionStyle.overflowY,
+  outlineWidth: parseFloat(sessionItemStyle.outlineWidth),
+  outlineOffset: parseFloat(sessionItemStyle.outlineOffset),
+  outlineStyle: sessionItemStyle.outlineStyle,
+  ringInside:
+    sessionRing.left >= sessionRect.left - 0.5 &&
+    sessionRing.right <= sessionRect.right + 0.5 &&
+    sessionRing.top >= sessionRect.top - 0.5 &&
+    sessionRing.bottom <= sessionRect.bottom + 0.5,
+  ringLeft: sessionRing.left,
+  ringTop: sessionRing.top,
+  ringRight: sessionRing.right,
+  ringBottom: sessionRing.bottom,
+  containerLeft: sessionRect.left,
+  containerTop: sessionRect.top,
+  containerRight: sessionRect.right,
+  containerBottom: sessionRect.bottom,
+};
+
 const result = {
   base,
   scaled,
   focus,
   secondary: { standardBorder, moreBorder },
-  table: {
-    cssVar: table.style.getPropertyValue('--lumtact-table-child-radius').trim(),
-    veilTopLeftRadius: getComputedStyle(table, '::before').borderTopLeftRadius,
-  },
+  table: tableResult,
+  session: sessionResult,
   htmlFontSize: getComputedStyle(document.documentElement).fontSize,
 };
 document.body.setAttribute('data-result', encodeURIComponent(JSON.stringify(result)));
@@ -224,12 +394,26 @@ describe.skipIf(!CHROME)('J6 · 真实 Chrome 渲染 WaveButton + EdgeVeilTable 
         createElement(WaveButton, { variant: 'primary' }, '继续'),
         createElement(WaveButton, { variant: 'secondary' }, '取消'),
         createElement(EdgeVeilTable, {
-          columns: [{ key: 'name', header: '名称' }],
-          rows: [{ id: 'a', name: '甲' }],
+          columns: [
+            { key: 'name', header: '名称' },
+            { key: 'note', header: '备注', width: 600 },
+          ],
+          rows: [
+            { id: 'a', name: '甲', note: '说明' },
+            { id: 'b', name: '乙', note: '说明' },
+          ],
           rowKey: (row: { id: string }) => row.id,
+          minWidth: 900,
         }),
       ),
-    );
+    ) + `<div id="session-wrap" style="width:340px;margin-top:24px">
+      <div class="lumtact-ses" data-focus-scroll="" style="max-height:120px">
+        <div class="lumtact-ses__head"><span>会话 · 3</span></div>
+        <div class="lumtact-ses__item" role="button" tabindex="0"><div class="lumtact-ses__nm">第一项</div><div class="lumtact-ses__meta">刚</div></div>
+        <div class="lumtact-ses__item" role="button" tabindex="0"><div class="lumtact-ses__nm">第二项</div><div class="lumtact-ses__meta">刚</div></div>
+        <div class="lumtact-ses__item" role="button" tabindex="0"><div class="lumtact-ses__nm">第三项</div><div class="lumtact-ses__meta">刚</div></div>
+      </div>
+    </div>`;
 
     const measured = measureInChrome(
       {
@@ -275,6 +459,66 @@ describe.skipIf(!CHROME)('J6 · 真实 Chrome 渲染 WaveButton + EdgeVeilTable 
     // 同心圆角：tokens.ts 的 tok(7) 经组件 inline 变量落到真实 pseudo 圆角。
     expect(measured.table.cssVar).toBe('7px');
     expect(measured.table.veilTopLeftRadius).toBe('7px');
+
+    // 表格行：outline 契约仍成立，独立环层按 derived reach 外扩 4，且只抬环不改布局。
+    expect(measured.table.rowOutlineStyle).toBe('solid');
+    expect(measured.table.rowOutlineWidth).toBeCloseTo(2, 2);
+    expect(measured.table.rowOutlineOffset).toBeCloseTo(2, 2);
+    expect(measured.table.ringDisplay).toBe('block');
+    expect(measured.table.ringPosition).toBe('absolute');
+    expect(measured.table.ringBorderWidth).toBeCloseTo(2, 2);
+    expect(measured.table.ringZIndex).toBe('6');
+    expect(measured.table.headerCornerRadius).toBe('7px');
+    expect(measured.table.lastCellCornerRadius).toBe('7px');
+    expect(measured.table.evenRowBackground).toBe('rgba(0, 0, 0, 0)');
+    expect(measured.table.evenRowCellBackground).not.toBe('rgba(0, 0, 0, 0)');
+    expect(measured.table.reach).toBeCloseTo(4, 2);
+    expect(measured.table.rowWidthDelta).toBeCloseTo(0, 3);
+    expect(measured.table.rowHeightDelta).toBeCloseTo(0, 3);
+    expect(measured.table.tableWidthDelta).toBeCloseTo(0, 3);
+    expect(measured.table.ringLeftDelta).toBeCloseTo(0, 2);
+    expect(measured.table.ringTopDelta).toBeCloseTo(0, 2);
+    expect(measured.table.ringRightDelta).toBeCloseTo(0, 2);
+    expect(measured.table.ringBottomDelta).toBeCloseTo(0, 2);
+
+    // 外框 clip 通道与内层滚动通道都消费 4px reach；滚动两端环贴通道边不被裁。
+    expect(measured.table.overflowX).toBe('clip');
+    expect(measured.table.overflowY).toBe('clip');
+    expect(measured.table.clipMargin).toBe('4px');
+    expect(measured.table.scrollPaddingTop).toBe('4px');
+    expect(measured.table.scrollPaddingRight).toBe('4px');
+    expect(measured.table.scrollPaddingBottom).toBe('4px');
+    expect(measured.table.scrollPaddingLeft).toBe('4px');
+    expect(measured.table.scrollMarginLeft).toBe('-4px');
+    expect(measured.table.scrollMarginTop).toBe('-4px');
+    expect(measured.table.scrollMarginRight).toBe('-4px');
+    expect(measured.table.scrollMarginBottom).toBe('-4px');
+    expect(measured.table.scrollMax).toBeGreaterThan(0);
+    expect(measured.table.scrollLeftEnd).toBeGreaterThan(0);
+    expect(measured.table.ringLeftAtStart).toBeCloseTo(0, 1);
+    expect(measured.table.ringRightAtEnd).toBeCloseTo(0, 1);
+
+    // 会话滚动夹具：内容坐标不变、右呼吸位保留，末项聚焦滚动后四边环在容器内。
+    expect(measured.session.itemLeftDelta).toBeCloseTo(0, 2);
+    expect(measured.session.itemWidthDelta).toBeCloseTo(0, 2);
+    expect(measured.session.itemWidth).toBeCloseTo(
+      measured.session.wrapWidth - 12,
+      1,
+    );
+    expect(measured.session.paddingTop).toBe('4px');
+    expect(measured.session.paddingRight).toBe('16px');
+    expect(measured.session.paddingBottom).toBe('4px');
+    expect(measured.session.paddingLeft).toBe('4px');
+    expect(measured.session.marginLeft).toBe('-4px');
+    expect(measured.session.marginTop).toBe('-4px');
+    expect(measured.session.scrollPaddingTop).toBe('4px');
+    expect(measured.session.scrollPaddingLeft).toBe('4px');
+    expect(measured.session.overflowY).toBe('auto');
+    expect(measured.session.scrollTop).toBeGreaterThan(0);
+    expect(measured.session.outlineStyle).toBe('solid');
+    expect(measured.session.outlineWidth).toBeCloseTo(2, 2);
+    expect(measured.session.outlineOffset).toBeCloseTo(2, 2);
+    expect(measured.session.ringInside).toBe(true);
   });
 });
 

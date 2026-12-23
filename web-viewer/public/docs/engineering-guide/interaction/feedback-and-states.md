@@ -263,13 +263,15 @@ const state = disabled
 
 - **焦点环在布局外绘制，不改宿主几何**：环外扩 `reach = ringWidth + ringOffset`，由 derived token `focus.ring.reach` 表达；禁止用内描边、改变 padding/border/高度或给容器加布局留白来「让环可见」。
 - **非滚动裁剪容器必须预留绘制通道**：任何 `overflow: hidden | clip` 且包含可聚焦后代的非滚动容器，都必须用 `overflow: clip; overflow-clip-margin: var(--focus-ring-reach)` 预留环的外扩空间；闭合的 disclosure 仍可保持 `overflow: hidden`，打开后切换到 clip 通道，过渡期间不改变内容几何。
-- **结构契约**：需要为焦点后代开通道的容器声明 `data-focus-clip`，由 focus/motion 配方统一生成通道规则；禁止在每个组件上单独写 `padding: 2px` 或 `outline-offset: -2px` 打补丁。
-- **检测义务**：测试同时验证计算样式（outline/overflow/clip-margin）与几何交集（环矩形必须落在祖先 padding box + clip-margin 内），并验证聚焦/失焦前后元素和容器几何不变。
+- **滚动容器走内部通道**：滚动容器的裁切边在 padding box，`overflow-clip-margin` 不生效；需要为焦点后代开通道的滚动容器声明 `data-focus-scroll`，由统一规则生成 `padding: var(--focus-ring-reach); margin: calc(var(--focus-ring-reach) * -1); scroll-padding: var(--focus-ring-reach)`，用等量负 margin 保持内容坐标与占位不变（组件可叠加自身既有内边距）。行/项被 sticky 表头等更高绘制层遮住外环时，用行内环层按 derived `width/offset` 复制环的绘制层，只抬环、不抬行内容。
+- **结构契约**：需要为焦点后代开通道的容器声明 `data-focus-clip` / `data-focus-scroll`，由 focus/motion 配方统一生成通道规则；结构规则必须位于组件自有 `overflow` 规则之后（同特异性层序），禁止在每个组件上单独写 `padding: 2px` 或 `outline-offset: -2px` 打补丁。
+- **检测义务**：测试同时验证计算样式（outline/overflow/clip-margin/scroll-padding）与几何交集（环矩形必须落在祖先 padding box + clip-margin 或滚动通道内），并验证聚焦/失焦前后元素和容器几何不变。
 
 验收补充：
 - [ ] derived token 含 `focus.ring.reach`，且等于 `focus.ring.width + focus.ring.offset`；layout 不因焦点出现/消失而变化。
 - [ ] 可聚焦元素四边焦点环完整可见（环矩形位于所有非滚动裁剪祖先的通道内），浅色/深色主题一致。
 - [ ] 非滚动裁剪容器带 `data-focus-clip` 时生成 `overflow: clip` + `overflow-clip-margin: var(--focus-ring-reach)`；闭合 disclosure 仍裁切且不泄漏。
+- [ ] 滚动容器带 `data-focus-scroll` 时生成 derived `padding/margin/scroll-padding` 通道，聚焦滚动后环四边仍在 scrollport 通道内，内容坐标与尺寸不变；sticky 表头等绘制层不遮环。
 - [ ] 自动化测试枚举可见可聚焦元素的裁剪祖先并计算几何交集，零违规；包含“其他”展开输入等动态披露场景。
 
 ---

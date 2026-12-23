@@ -66,8 +66,12 @@
 /* 键盘焦点必须可见（N-021 / WCAG 2.4.7）：卡片与图标按钮统一外环 */
 .lumtact-ses__item:focus-visible,
 .lumtact-btn-icon:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width, 2px) solid var(--brand);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+/* 滚动容器通道由 [data-focus-scroll] 提供；保留原右侧 12px 呼吸位并叠加 reach。 */
+.lumtact-ses[data-focus-scroll] {
+  padding-right: calc(var(--focus-ring-reach, 4px) + 12px);
 }
 
 /* ── 主标题（名字 > 预览 > 自动名） ───────────────────── */

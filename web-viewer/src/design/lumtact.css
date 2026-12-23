@@ -343,6 +343,20 @@
   text-align: left;
   white-space: nowrap;
 }
+/* 外框用 clip-margin 给焦点环让出通道后，圆角不再靠外框裁切内容；
+   表头与末行首末单元格承担与外框同径的内圆角，避免底色从圆角外泄漏。 */
+.lumtact-table__el thead tr:first-child th:first-child {
+  border-top-left-radius: var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px));
+}
+.lumtact-table__el thead tr:first-child th:last-child {
+  border-top-right-radius: var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px));
+}
+.lumtact-table__el tbody tr:last-child > td:first-child {
+  border-bottom-left-radius: var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px));
+}
+.lumtact-table__el tbody tr:last-child > td:last-child {
+  border-bottom-right-radius: var(--lumtact-table-child-radius, calc(var(--radius-md, 8px) - 1px));
+}
 .lumtact-table__el td {
   padding: 12px;
   border-top: 1px solid var(--line, #2e2e2e);
@@ -353,25 +367,43 @@
 /* 行状态三级 · 层级单调 [L-001]
    状态互斥由逻辑层裁决（:not([aria-selected])），不叠加 alpha [R-001]
 */
-.lumtact-table__el tbody tr { background: transparent; }
-.lumtact-table__el tbody tr:nth-child(even):not([aria-selected='true']) {
+/* 行底色落到 td：保留末行首末 td 的内圆角裁切（tr 自身背景无法按圆角收口）。 */
+.lumtact-table__el tbody tr > td { background: transparent; }
+.lumtact-table__el tbody tr:nth-child(even):not([aria-selected='true']) > td {
   background: var(--row-zebra);
 }
 @media (hover: hover) {
-  .lumtact-table__el tbody tr:not([aria-selected='true']):hover {
+  .lumtact-table__el tbody tr:not([aria-selected='true']):hover > td {
     background: var(--row-hover);
   }
 }
-.lumtact-table__el tbody tr[aria-selected='true'] {
+.lumtact-table__el tbody tr[aria-selected='true'] > td {
   background: var(--row-sel);
 }
 /* [L-001] 层级不能只靠颜色 → selected 加左侧竖条 */
 .lumtact-table__el tbody tr[aria-selected='true'] td:first-child {
   box-shadow: inset 2px 0 0 var(--brand, #2b8cbe);
 }
+/* 焦点环绘制在布局外，宽度/间距/通道全部来自 derived token。 */
+.lumtact-table__el tbody tr {
+  position: relative;
+}
 .lumtact-table__el tbody tr:focus-visible {
-  outline: 2px solid var(--brand, #2b8cbe);
-  outline-offset: -2px;
+  outline: var(--focus-ring-width, 2px) solid var(--brand, #2b8cbe);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+/* sticky 表头会盖住行 outline 的顶边；把环复制到独立绘制层只抬环、不抬行内容。 */
+.lumtact-table__ring {
+  display: none;
+  position: absolute;
+  inset: calc((var(--focus-ring-width, 2px) + var(--focus-ring-offset, 2px)) * -1);
+  box-sizing: border-box;
+  border: var(--focus-ring-width, 2px) solid var(--brand, #2b8cbe);
+  pointer-events: none;
+  z-index: 6;
+}
+.lumtact-table__el tbody tr:focus-visible .lumtact-table__ring {
+  display: block;
 }
 .lumtact-table__empty {
   padding: 32px 12px;
@@ -398,4 +430,21 @@
     animation-duration: 1.6s; /* 降速而非停止：[C-003] 工作指示器不可静止 */
   }
   .lumtact-btn:active { filter: brightness(1.4); }
+}
+
+/* ── 焦点绘制通道（IX-12 候选契约）──────────────────────
+   [data-focus-clip]：非滚动裁剪容器，overflow-clip-margin 让出 derived reach；
+   必须位于 .lumtact-table 规则之后，否则同特异性会被 overflow:hidden 覆盖。
+   [data-focus-scroll]：滚动容器的 clip 边在 padding box，clip-margin 不生效；
+   用 derived reach 作 scrollport 内通道，并以等量负 margin 抵消外盒扩张（内容坐标不变），
+   scroll-padding 保证键盘聚焦滚动时元素不贴边、环不被滚出视口。
+*/
+[data-focus-clip] {
+  overflow: clip;
+  overflow-clip-margin: var(--focus-ring-reach, 4px);
+}
+[data-focus-scroll] {
+  padding: var(--focus-ring-reach, 4px);
+  margin: calc(var(--focus-ring-reach, 4px) * -1);
+  scroll-padding: var(--focus-ring-reach, 4px);
 }
