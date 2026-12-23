@@ -409,6 +409,97 @@ export function resolveAcquisitionIndex(args = {}) {
 }
 
 /**
+ * 索引阶梯（index ladder）：按单元序号等距排布的可导航刻度。
+ * 与内容比例尺（minimap）相反：单元位置只由序号与固定节距决定，内容高度只用于 active 判定。
+ * - 固定节距是屏幕边缘目标：P-010 边缘方向最小 32px（B-touch-target-edge）；
+ * - 超出 maxBlockPx 时在轨道内部滚动，不压缩节距、不合并相邻单元；
+ * - 返回几何、可见容量、滚动范围与 active reveal 目标，供渲染与契约测试共同消费。
+ */
+export function resolveIndexLadder(args = {}) {
+  const count = Number(args.count);
+  const pitchPx = args.pitchPx === undefined ? BOUNDARIES.touchTargetEdgeMinPx.value : Number(args.pitchPx);
+  const maxBlockPx = Number(args.maxBlockPx);
+  const insetPx = args.insetPx === undefined ? 0 : Number(args.insetPx);
+  const fadePx = args.fadePx === undefined ? insetPx : Number(args.fadePx);
+  const availableBlockPx = args.availableBlockPx === undefined || args.availableBlockPx === null
+    ? null
+    : Number(args.availableBlockPx);
+  const baseValid =
+    Number.isInteger(count) && count >= 0 &&
+    Number.isFinite(pitchPx) && pitchPx > 0 &&
+    Number.isFinite(maxBlockPx) && maxBlockPx > 0 &&
+    Number.isFinite(insetPx) && insetPx >= 0 &&
+    Number.isFinite(fadePx) && fadePx >= 0 &&
+    (availableBlockPx === null || (Number.isFinite(availableBlockPx) && availableBlockPx >= 0));
+  if (!baseValid) {
+    return {
+      status: 'unresolved',
+      missing: ['整数 count>=0、正有限 pitchPx/maxBlockPx、非负 insetPx/fadePx，以及可选的非负 availableBlockPx'],
+      inputs: { count: args.count, pitchPx: args.pitchPx, maxBlockPx: args.maxBlockPx, insetPx: args.insetPx, fadePx: args.fadePx, availableBlockPx: args.availableBlockPx },
+      solverVersion: SOLVER_VERSION,
+    };
+  }
+  const edgeMin = BOUNDARIES.touchTargetEdgeMinPx;
+  if (pitchPx < edgeMin.value) {
+    return {
+      status: 'unresolved',
+      missing: [`pitchPx >= ${edgeMin.value}px（${edgeMin.id} 屏幕边缘方向最小目标，禁止用压缩节距换视觉密度）`],
+      inputs: { count, pitchPx, maxBlockPx, insetPx, fadePx, availableBlockPx },
+      solverVersion: SOLVER_VERSION,
+    };
+  }
+  const availableMax = availableBlockPx === null
+    ? maxBlockPx
+    : Math.min(maxBlockPx, availableBlockPx);
+  const contentHeightPx = count === 0 ? insetPx * 2 : insetPx * 2 + count * pitchPx;
+  const heightPx = Math.min(contentHeightPx, availableMax);
+  const overflow = contentHeightPx > heightPx + 0.01;
+  const visibleCount = Math.max(0, Math.floor((heightPx - insetPx * 2 + 0.01) / pitchPx));
+  const scrollRangePx = Math.max(0, contentHeightPx - heightPx);
+  const markCentersPx = Array.from({ length: count }, (_, i) => round(insetPx + i * pitchPx + pitchPx / 2, 2));
+  const pointerIndexAt = (offsetY, scrollTop = 0) => {
+    if (count === 0) return -1;
+    const local = Number(offsetY) + Number(scrollTop) - insetPx;
+    if (!Number.isFinite(local)) return -1;
+    return Math.max(0, Math.min(count - 1, Math.floor(local / pitchPx)));
+  };
+  const activeScrollTop = (index, currentScrollTop = 0) => {
+    if (count === 0 || index < 0 || index >= count || !overflow) return 0;
+    const center = markCentersPx[index];
+    const top = Number(currentScrollTop) || 0;
+    const fade = Math.min(fadePx, Math.max(0, (heightPx - pitchPx) / 2));
+    const visibleTop = top + fade;
+    const visibleBottom = top + heightPx - fade;
+    if (center >= visibleTop && center <= visibleBottom) return round(top, 2);
+    return round(Math.max(0, Math.min(scrollRangePx, center - heightPx / 2)), 2);
+  };
+  return {
+    status: 'resolved',
+    value: {
+      pitchPx,
+      heightPx: round(heightPx, 2),
+      contentHeightPx: round(contentHeightPx, 2),
+      maxBlockPx: round(availableMax, 2),
+      overflow,
+      visibleCount,
+      scrollRangePx: round(scrollRangePx, 2),
+      markCentersPx,
+      pointerIndexAt,
+      activeScrollTop,
+    },
+    trace: {
+      constraints: ['P-009', 'P-010', 'P-021', 'P-022'],
+      boundaries: [edgeMin.id],
+      source: 'constraints.md P-010 屏幕边缘方向 32px 目标；DSH TurnNavigator 固定节距回合阶梯（10px）与 ChatGPT prompt rail 紧凑索引哲学',
+      formula: 'contentHeight = inset*2 + count*pitch; height = min(contentHeight, maxBlock); center[i] = inset + i*pitch + pitch/2; position depends only on i, never contentHeight',
+      inputs: { count, pitchPx, maxBlockPx, insetPx, fadePx, availableBlockPx },
+      solverVersion: SOLVER_VERSION,
+    },
+    solverVersion: SOLVER_VERSION,
+  };
+}
+
+/**
  * 求解器目录是“原则消费”的第一类结构化证据：
  * 内核据此判断哪些约束已有可执行消费者，不靠另写一份手填账本。
  * 只登记真正由 solver 消费的约束；没有 solver 的约束保持 gap，等待契约/测试承接。
@@ -422,4 +513,5 @@ export const SOLVER_CATALOG = freeze({
   resolveContrastRequirement: freeze({ constraints: ['P-001'] }),
   solveForeground: freeze({ constraints: ['P-001'] }),
   resolveAcquisitionIndex: freeze({ constraints: ['P-009'] }),
+  resolveIndexLadder: freeze({ constraints: ['P-009', 'P-010', 'P-021', 'P-022'] }),
 });

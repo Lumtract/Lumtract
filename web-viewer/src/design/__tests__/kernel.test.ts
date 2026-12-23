@@ -109,16 +109,52 @@ describe('原则消费闸门与覆盖账本', () => {
     const t016 = spec.principles.find((p: { id: string }) => p.id === 'T-016');
     expect(t016).toBeDefined();
     expect(validatePrincipleConsumers(t016, spec)).toEqual([]);
+    const t017 = spec.principles.find((p: { id: string }) => p.id === 'T-017');
+    expect(t017).toBeDefined();
+    expect(validatePrincipleConsumers(t017, spec)).toEqual([]);
   });
 
   it('覆盖账本自动统计 solver 消费与 gap，不假装全覆盖', () => {
     const coverage = buildCoverage(loadSpec());
     expect(coverage.constraints.total).toBe(65);
-    expect(coverage.constraints.solverConsumed).toBe(4);
-    expect(coverage.constraints.unconsumed.count).toBe(61);
+    expect(coverage.constraints.solverConsumed).toBe(6);
+    expect(coverage.constraints.unconsumed.count).toBe(59);
     expect(coverage.constraints.solverConsumerMap['P-009']).toEqual([
       { kind: 'solver', ref: 'resolveAcquisitionIndex' },
+      { kind: 'solver', ref: 'resolveIndexLadder' },
     ]);
     expect(coverage.principles.activeUnclosed).toEqual([]);
+  });
+});
+
+describe('resolveIndexLadder 索引阶梯求解器', () => {
+  it('位置只随序号与固定节距变化，与内容高度无关', () => {
+    const r = solversModule.resolveIndexLadder({ count: 5, pitchPx: 32, maxBlockPx: 420, insetPx: 12 });
+    expect(r.status).toBe('resolved');
+    expect(r.value.heightPx).toBe(184);
+    expect(r.value.overflow).toBe(false);
+    expect(r.value.markCentersPx).toEqual([28, 60, 92, 124, 156]);
+    r.value.markCentersPx.slice(1).forEach((y: number, i: number) => {
+      expect(y - r.value.markCentersPx[i]).toBe(32);
+    });
+  });
+
+  it('超过 maxBlock 时轨道内滚动，节距不压缩、不合并', () => {
+    const r = solversModule.resolveIndexLadder({ count: 20, pitchPx: 32, maxBlockPx: 420, insetPx: 12 });
+    expect(r.status).toBe('resolved');
+    expect(r.value.heightPx).toBe(420);
+    expect(r.value.overflow).toBe(true);
+    expect(r.value.visibleCount).toBe(12);
+    expect(r.value.scrollRangePx).toBe(664 - 420);
+    expect(r.value.activeScrollTop(19, 0)).toBeGreaterThan(0);
+    expect(r.value.pointerIndexAt(0, 0)).toBe(0);
+    expect(r.value.pointerIndexAt(419, 0)).toBe(12);
+    expect(r.value.pointerIndexAt(419, r.value.scrollRangePx)).toBe(19);
+  });
+
+  it('屏幕边缘节距低于 P-010 的 32px 下限时显式 unresolved', () => {
+    const r = solversModule.resolveIndexLadder({ count: 5, pitchPx: 16, maxBlockPx: 420, insetPx: 12 });
+    expect(r.status).toBe('unresolved');
+    expect(r.missing.join(' ')).toContain('B-touch-target-edge');
   });
 });

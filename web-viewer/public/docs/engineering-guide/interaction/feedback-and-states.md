@@ -279,14 +279,34 @@ const state = disabled
 > 本节对应 `taste/principles.json` 的 T-016，为 **candidate**；人类签署前只作推导参照，不覆盖约束库。依据：P-009 菲茨定律、P-010 热区边界、P-021 识别优于回忆。参考：Material 3 Navigation rail / List、Apple HIG Sidebar、VS Code minimap / overview ruler、Chrome `::scroll-marker` 的可见性与可访问性方向。生成式求解：`resolveAcquisitionIndex({ distancePx, targetWidthPx }) → indexBits`（ID = log2(D/W + 1)，只作同界面比较，不伪造毫秒）。由 `kernel/spec.mjs` 的 `compileSurface` 对声明 traits 的 surface 做消费闭合检查。
 
 - **可见定位面本身是选择入口（同地选择）**：密集信息里的刻度、索引、列表项必须原位可点击/可拖动；禁止只做装饰轨道，把选择推给远处的“目录/概览”按钮再二次定位。指针行程（`resolveAcquisitionIndex`）是 2–3 个方案时的一等比较指标；不得用缩小热区换取视觉密度。
-- **热区与视觉尺寸分离**：视觉标记可以窄（如 12–16px 轨道），但命中 strip 必须达到 P-010 热区；相邻标记中心距小于热区时合并为 cluster（一个可聚焦/可点击节点），避免热区互相覆盖或过密不可点。
+- **热区与视觉尺寸分离**：视觉标记可以窄（如 12–16px 轨道），但命中 strip 必须达到 P-010 热区；按单元序号导航的索引刻度走 IX-14 固定节距阶梯：屏幕边缘方向可用 P-010 的 32px 下限，不把相邻单元合并为 cluster，数量超出时在轨道内部滚动。
 - **展开列表贴近 active 锚点**：hover/focus 展开的目录/索引以当前 active 标记或指针附近的轨道为锚，零缝隙贴近锚点；打开后指针从锚点移动到列表项不得穿越大片空白。列表不在打开后重新定位；关闭/宽度变化才重算。
 - **双通道可达**：轨道上的每个真实锚点必须是可聚焦按钮（roving tabindex、`aria-current="step"` / 语义化标签），键盘可逐个到达并在列表内同步高亮；hover 展开不是唯一入口（键盘 focus 同样展开，且支持 Esc 收起）。小屏（<900）保留可见的目录入口作为键盘/触摸路径，不强迫精确定位窄轨道。
 
 验收补充：
 - [ ] 桌面宽屏下每个可见轨道锚点原地可点击，命中面积 ≥44×44px；点击后内容定位到对应回合，active 状态同步。
-- [ ] 相邻锚点间距 <44px 时合并为 cluster 并保持单个可操作节点；cluster 可展开共同目录。
+- [ ] 索引型刻度按 IX-14 固定节距排列且不合并 cluster；超出一屏时在轨道内部滚动并有边缘渐隐，所有回合仍可逐个定位。
 - [ ] hover/focus 在轨道锚点旁零缝隙展开紧凑目录；目录内 active 行高亮；从锚点移动到列表项的路径距离 ≤ 列表高度 + 一个热区，不经过远处入口。
 - [ ] 目录打开后内容/视口变化不重算位置；关闭、resize 或展开另一个锚点时才重定位。
 - [ ] 轨道锚点为真实可聚焦按钮，支持 Tab/方向键、`aria-current="step"`、Esc 收起；桌面不保留重复的 header 目录入口，小屏保留。
 - [ ] 求解/审查报告包含每个声明 `positioned-selection` + `dense-list` 的 surface 的 `resolveAcquisitionIndex` 对比数据与约束消费闭合结果。
+
+---
+
+## 17. IX-14 索引阶梯（候选，待人类签署）
+
+> 本节对应 `taste/principles.json` 的 T-017，为 **candidate**；人类签署前只作推导参照，不覆盖约束库。来源：DSH `TurnNavigator` 源码（fixed-pitch virtual turn rail：10px 节距、band 最大 420px、轨道内滚动、24px 渐隐、pointerInside 时暂停 follow、300×100 预览卡）、ChatGPT / Codex 桌面 prompt rail 截图（紧凑堆叠的 prompt 短横刻度、当前项高亮、hover 预览）、豆包长对话导航公开实现（极简刻度/靠近展开问题目录、当前阅读位置高亮）。生成式求解：`resolveIndexLadder({ count, pitchPx, maxBlockPx, insetPx, availableBlockPx }) → { heightPx, overflow, visibleCount, scrollRangePx, markCentersPx, pointerIndexAt, activeScrollTop }`。
+
+- **阶梯不是小地图**：对话刻度的主意图是按“第 N 回合”快速定位，不是用内容像素比例展示 `scrollHeight`。每个回合占一个固定节距的索引槽，刻度位置只由序号 `i` 决定；`anchorY / scrollHeight` 只能用于计算 active 回合，不得写进 `--turn-y` 或任何刻度坐标。
+- **固定节距与有界带**：节距取屏幕边缘方向最小目标 32px（P-010 边缘例外）；轨道最大高度由 `9 × hit-min + 2 × sp-3` 推出（420px），且不得超过所在 stage 可用高度、不侵入 composer。内容高 = `2 × inset + count × pitch`；超过上限时**轨道内部滚动**（隐藏滚动条 + 上下 24px 渐隐），不压缩节距、不合并相邻回合。
+- **active 只驱动高亮与 reveal**：active 回合仍按内容滚动判定（最后越过视口底线的回合）；当 active 中心超出轨道无渐隐带时才把轨道滚到居中，指针位于轨道内时暂停自动 reveal，避免刻度在指针下移动。
+- **标记语义与命中**：每个回合是一个真实 `button`（宽 44px × 高 32px，屏幕边缘方向按 P-010 放宽到 32px；视觉 tick 10/16×2 居中于 `::before`），`roving tabindex` + `aria-current="step"`；hover/focus/点击共用左侧零缝隙目录 sheet（行高 44px，作为精确/触摸选择面）；小屏（<900）仍保留可见目录入口。
+- **禁止**：不得用助手回复长短或 `scrollHeight` 拉伸刻度间距；不得用 cluster 合并回合来掩盖内容坐标映射造成的过密/过疏；不得把轨道做成占满全高、跨过 composer 的 mini-map。
+
+验收补充：
+- [ ] 同一会话内改变任一回合内容的长度后，所有刻度中心坐标不变（固定节距）；刻度中心间距恒等于 pitch（误差 ≤0.5px）。
+- [ ] `resolveIndexLadder` 返回的 `heightPx / overflow / visibleCount / scrollRangePx / markCentersPx` 与渲染 DOM 几何一致；注入 20+ 回合时轨道高度 ≤ `min(stage 可用高度, 420px)` 且 `scrollHeight > clientHeight` 时出现渐隐。
+- [ ] 刻度命中区宽度 ≥44px，屏幕边缘垂直方向 ≥32px；目录行高 ≥44px；真实 `button` + roving tabindex + `aria-current="step"`。
+- [ ] 指针在轨道上时滚动正文不会让轨道自动跳动；指针离开后 active 超出可视带时轨道才滚动使 active 可见。
+- [ ] hover/focus 目录仍零缝隙贴近当前刻度；点击刻度/目录行跳转到对应回合并同步 active 与 roving tabindex。
+- [ ] `lumtract-kernel surface` 对声明 `index-ladder` 的 surface 闭合 P-009 / P-010 / P-021 / P-022，并列出 `resolveIndexLadder` 消费轨迹。

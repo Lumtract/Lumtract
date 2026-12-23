@@ -435,6 +435,51 @@
       "revisit_on": "出现新的概览/轨道/导航规范，或 P-009 指标口径修订时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-017",
+      "rule": "索引刻度按单元等距，不按内容长度拉伸：长对话/长文档导航轨的每个可导航单元（回合/章节）占据固定节距的索引槽（ladder），位置只由序号决定；内容高度与滚动比例只用于判定 active 单元，不参与刻度坐标。单元数超过可视带时在轨道内部滚动并用边缘渐隐提示；轨道有最大高度，不侵入 composer 或主阅读列；同层提供 44px 行的目录作为精确/触摸选择面。",
+      "trigger": "对话回合刻度、文档章节导航轨、长列表索引轨等按离散单元定位的导航",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.6.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-009",
+          "P-010",
+          "P-021",
+          "P-022"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#17-ix-14-索引阶梯候选",
+          "web-viewer/public/docs/adrs/ADR-0010-derivation-kernel-v2.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveIndexLadder"
+        },
+        {
+          "kind": "contract",
+          "ref": "IX-14"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/index-ladder.mjs"
+        }
+      ],
+      "counterexample": "真正要表达文档像素位置的 overview ruler / minimap（代码缩略图、长文页面占比）可继续使用内容比例映射；按“第 N 回合/第 N 章”识别的导航不得用内容比例尺，也不得把超长内容当成拉大间距的理由。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "出现新的对话/文档导航范式，或实测固定节距在有界带内无法覆盖常见会话长度时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
     }
   ]
 }
