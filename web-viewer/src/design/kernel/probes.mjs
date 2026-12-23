@@ -436,6 +436,8 @@ function replaceColorValue(value, token) {
  *   diamond 的来源指针须含 [派生自] 或 [新原语: 认知架构]，钢铁须含钢铁来源；
  *   无依据、缺源、约束不存在或硬度不一致 → 具名 incomplete。
  * - negotiable：tierSource 必须指向陶土约束（registry 中 hardness=clay）或品味候选（T-xxx）。
+ * - 探针只读、不代写裁决：surface 的 absorbed/declined 必须带 decidedBy + decidedAt + basis，
+ *   缺来源记录 → 具名 incomplete；默认/未写字段的裁决仍是 pending。
  */
 function readTierSource(config, probeId) {
   const hasCamel = config?.tierSource !== undefined;
@@ -568,12 +570,28 @@ function normalizeDecisions(config, probeId, tier) {
     if (basis !== null && !['intent', 'taste', 'unspecified'].includes(basis)) {
       fail(`surface.probes.${probeId}.decisions.${id}.basis must be intent|taste|unspecified`);
     }
-    normalized[id] = {
+    const decidedBy = typeof raw.decidedBy === 'string' ? raw.decidedBy.trim() : '';
+    const decidedAt = typeof raw.decidedAt === 'string' ? raw.decidedAt.trim() : '';
+    if (status !== 'pending') {
+      if (!decidedBy) {
+        fail(`decision source missing: surface.probes.${probeId}.decisions.${id}.decidedBy (who) is required when status=${status}`);
+      }
+      if (!decidedAt || !Number.isFinite(Date.parse(decidedAt))) {
+        fail(`decision source missing: surface.probes.${probeId}.decisions.${id}.decidedAt (when, ISO date/time) is required when status=${status}`);
+      }
+      if (basis === null) {
+        fail(`decision source missing: surface.probes.${probeId}.decisions.${id}.basis is required when status=${status}`);
+      }
+    }
+    const decision = {
       owner: 'human',
       status,
       basis,
       note: typeof raw.note === 'string' ? raw.note : null,
     };
+    if (decidedBy) decision.decidedBy = decidedBy;
+    if (decidedAt) decision.decidedAt = decidedAt;
+    normalized[id] = decision;
   }
   return normalized;
 }

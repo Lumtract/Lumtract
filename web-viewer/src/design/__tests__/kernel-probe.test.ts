@@ -440,7 +440,7 @@ describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
       probes: {
         'V-05': {
           ...V05_SURFACE.probes['V-05'],
-          decisions: { [id]: { status: 'absorbed', basis: 'intent', note: 'align to family' } },
+          decisions: { [id]: { status: 'absorbed', basis: 'intent', decidedBy: 'human-reviewer', decidedAt: '2026-12-24T00:00:00Z', note: 'align to family' } },
         },
       },
     };
@@ -451,6 +451,8 @@ describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
       status: 'absorbed',
       basis: 'intent',
       note: 'align to family',
+      decidedBy: 'human-reviewer',
+      decidedAt: '2026-12-24T00:00:00Z',
     });
     expect(report.summary.advisory.decisions.absorbed).toBe(1);
     expect(report.summary.advisory.findings).toBe(first.advisories.length);
@@ -460,7 +462,7 @@ describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
     const target = writeV05Fixture('decision-before-fix.html', V05_MUTANT_CSS);
     const first = await runProbe({ target, surface: V05_SURFACE, probeId: 'V-05' });
     const id = first.advisories.find((advisory: any) => advisory.target === '.search-result').id;
-    const decision = { status: 'absorbed', basis: 'intent', note: 'align to family' };
+    const decision = { status: 'absorbed', basis: 'intent', decidedBy: 'human-reviewer', decidedAt: '2026-12-24T00:00:00Z', note: 'align to family' };
     const absorbedSurface = {
       ...V05_SURFACE,
       probes: {
@@ -484,6 +486,8 @@ describe('D2–D5 · 分档、裁决字段与措辞无关', () => {
       status: 'absorbed',
       basis: 'intent',
       note: 'align to family',
+      decidedBy: 'human-reviewer',
+      decidedAt: '2026-12-24T00:00:00Z',
     }]);
 
     const pendingSurface = {
@@ -642,5 +646,37 @@ describe('T1–T2 · 档位必须有来源，不得手填无锚', () => {
     expect(first.verdict).toBe('pass');
     expect(first.tierSource).toEqual(SURFACE.probes['V-04'].tierSource);
     expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+  });
+
+  it('P1 · absorbed/declined 缺裁决来源记录 ⇒ incomplete 具名红，探针源码不代写 decision.status', async () => {
+    const source = readFileSync(new URL('../kernel/probes.mjs', import.meta.url), 'utf8');
+    expect(source).not.toContain("status: 'absorbed'");
+    expect(source).not.toContain('status: "absorbed"');
+    expect(source).not.toContain("status: 'declined'");
+    expect(source).not.toContain('status: "declined"');
+
+    const base = V05_SURFACE.probes['V-05'];
+    const id = 'V-05.abcdef12';
+    const cases: Array<[string, Record<string, unknown>, RegExp]> = [
+      ['missing decidedBy', { status: 'absorbed', basis: 'intent', decidedAt: '2026-12-24' }, /decidedBy \(who\) is required/],
+      ['missing decidedAt', { status: 'declined', basis: 'taste', decidedBy: 'human' }, /decidedAt \(when, ISO date\/time\) is required/],
+      ['invalid decidedAt', { status: 'absorbed', basis: 'intent', decidedBy: 'human', decidedAt: 'not-a-date' }, /decidedAt \(when, ISO date\/time\) is required/],
+      ['missing basis', { status: 'absorbed', decidedBy: 'human', decidedAt: '2026-12-24T00:00:00Z' }, /\.basis is required/],
+    ];
+    for (const [label, raw, pattern] of cases) {
+      const report = await runProbe({
+        target: '/does/not/matter.html',
+        surface: {
+          ...V05_SURFACE,
+          probes: {
+            'V-05': { ...base, decisions: { [id]: raw } },
+          },
+        },
+        probeId: 'V-05',
+      });
+      expect(report.verdict, label).toBe('incomplete');
+      expect(report.verdict, label).not.toBe('pass');
+      expect(report.errors.join('\n'), label).toMatch(pattern);
+    }
   });
 });
