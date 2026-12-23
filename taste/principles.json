@@ -211,8 +211,8 @@
     },
     {
       "id": "T-009",
-      "rule": "选中信号属于控件自身，不属于容器：单选/复选/菜单项进入持久选中态时，只改变控件自身的填充、勾/点或标记，选项容器（边框、圆角、内边距、表面、文字）不得整体换底或变灰；通用行选中表面 token 不得借给持久选择控件。",
-      "trigger": "单选、复选、选项卡片、菜单单选项、设置互斥项的持久选中态",
+      "rule": "选中信号 = 控件标记 + 低强度品牌 tint 容器，不是中性变暗，也不是完全无变化：单选/复选/设置选项/历史选项进入持久选中态时，保留控件自身的填充、勾/点或标记；非菜单容器可消费品牌派生的选中容器表面/描边（selection.container），文字保持高对比 text-1，边框宽度/圆角/内边距不变；禁止用中性 row-sel 整体压暗或降灰文字；菜单单选项只保留 ✓。",
+      "trigger": "单选、复选、选项卡片、设置互斥项、历史选择的持久选中态（菜单单选项除外）",
       "scope": "all-themes",
       "evidence": {
         "snapshots": [
@@ -222,16 +222,17 @@
           "P-001",
           "P-003",
           "P-016",
-          "L-003"
+          "L-003",
+          "P-022"
         ],
         "docs": [
           "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选"
         ]
       },
-      "counterexample": "整行点击且行即控件的列表/表格行选择（如多选表格行）可用行表面表达选中；一旦行内还有独立可读内容或独立控件，选中信号必须回到控件自身。禁用/只读态的整行降对比不适用本条。",
+      "counterexample": "菜单单选项按平台惯例只显示 ✓，不铺容器；整行即控件的表格行/纵向列表用整行容器高亮（T-014）；禁用/只读态降对比不适用；若 tint 与未选中表面对比低于 P-001 可觉差阈值，不能只靠 tint，必须保留控件标记与足够对比。",
       "status": "candidate",
       "signed_by": null,
-      "revisit_on": "出现新的选择控件规范或同类主题快照中再次复现容器误涂时复审",
+      "revisit_on": "出现新的选择控件规范，或同类主题快照中再次出现整体变暗/完全无变化时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
     },
@@ -335,6 +336,59 @@
       "status": "candidate",
       "signed_by": null,
       "revisit_on": "P-017 / L-004 或焦点与输入字段指南修订时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-014",
+      "rule": "选中容器形态按方向语义选择：横向标签/筛选/分页用透明表面 + 短主题色指示（下划线等）；纵向侧栏/文件/列表用整行圆角品牌 tint 容器高亮（参考 Apple sidebar / M3 navigation drawer），禁止用左侧窄竖条作为唯一选中信号；容器几何不因选中改变。",
+      "trigger": "导航、标签、筛选、侧栏会话、文件/产物列表等选中态",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-001",
+          "P-016",
+          "P-018",
+          "P-022",
+          "L-004"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选"
+        ]
+      },
+      "counterexample": "横向 tab 不应套用整行纵向胶囊；菜单项选中仍只 ✓；若列表行高/密度使整行容器无法清楚容纳，可保持整行容器但调整内边距/圆角，不可退回左竖条；整行即控件的表格行同样适用。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "出现新的导航/列表选中规范，或再次出现左竖条/整行中性灰时复审",
+      "proposed_by": "AI（2026-12-23）",
+      "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-015",
+      "rule": "外观三态优先跟随系统：提供 跟随系统 / 浅色 / 深色 三互斥模式，默认跟随系统；system 消费 prefers-color-scheme 并监听其变化，显式选择覆盖系统且不被系统变化反转；主题切换只替换调色板（palette），组件结构与推导不变，不写按组件逐主题补丁。",
+      "trigger": "应用/站点外观设置、系统深浅色变化、主题切换入口",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.4.0+2026-12-23"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003",
+          "C-001",
+          "P-018"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#14-ix-11-外观三态与系统跟随候选"
+        ]
+      },
+      "counterexample": "仅有单一主题或打印/固定品牌场景可固定明暗；嵌入式第三方内容可暂不响应；但不得把自动模式伪装成只有手动切换，也不得在组件层写死主题色或按组件写 html[data-theme] 覆盖。",
+      "status": "candidate",
+      "signed_by": null,
+      "revisit_on": "出现新的外观/主题平台规范，或同一主题出现组件级主题补丁时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
     }

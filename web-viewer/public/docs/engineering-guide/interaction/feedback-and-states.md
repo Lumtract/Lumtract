@@ -215,12 +215,15 @@ const state = disabled
 
 > 本节对应 `taste/principles.json` 的 T-009 / T-010 / T-011，均为 **candidate**；人类签署前只作推导参照，不覆盖约束库。来源：Material 3 Checkbox/Radio specs、Carbon Checkbox/Radio usage、Material 3 easing/duration 与 transition patterns、Apple HIG Motion、WCAG 1.4.11。
 
-- **T-009 选中信号属于控件自身**：单选/复选/菜单项进入持久选中态时，只改变控件自身（方框+勾、圆环+圆点、✓），选项卡片的边框/圆角/内边距/表面/文字保持不变；`row-sel` 一类通用行选中表面不得借给持久选择控件。整行即控件的表格行选择除外。
+- **T-009 选中信号 = 控件标记 + 低强度品牌 tint 容器（v11 修订）**：单选/复选/设置选项/历史选项进入持久选中态时，保留控件自身标记（方框+勾、圆环+圆点）；非菜单容器可消费品牌派生的选中容器表面/描边（`selection.container`），文字保持高对比 `text-1`，边框宽度/圆角/内边距不变；**禁止**用中性 `row-sel` 整体压暗或把文字降灰，也**不是**容器完全无变化。菜单单选项保持透明 + ✓。整行即控件的纵向列表/表格行由 T-014 承接。
+- **T-014 选中容器形态按方向语义**：横向标签/筛选/分页 = 透明表面 + 短主题色下划线；纵向侧栏/文件/列表 = 整行圆角品牌 tint 容器高亮（Apple sidebar / M3 navigation drawer active indicator），禁止用左侧窄竖条作为唯一选中信号；容器几何不因选中改变。
 - **T-010 非文本指示器消费配对 glyph 角色**：勾/点/实心图标使用与填充配对的专用前景（如 `on-brand-glyph`），不复用正文 `brand-fg`；指示器对填充 ≥3:1（WCAG 1.4.11），正文仍走 ≥4.5:1 的正文角色。
 - **T-011 展开/收起共享单一 reveal 语义**：披露（新增输入行、侧栏、折叠块）统一用 `grid 0fr↔1fr + opacity + 轻微位移`，状态由同一处同时写 `data-open`/`aria-hidden`/`inert`；禁止 `hidden`/`display:none` 闪出或瞬跳；reduce-motion 压到近零但立即到达终态。`P-005` 的 200–350ms 窗口仍适用。
 
 验收补充：
-- [ ] 选中前后选项卡容器 `background`/`color` 不变，仅控件标记变化。
+- [ ] 选中前后选项卡容器几何（border-width/radius/padding）不变、文字保持 `text-1`；非菜单选中项使用品牌派生的低强度 tint 容器，未选中项保持透明；不得使用中性 `row-sel` 压暗。
+- [ ] 纵向列表选中项为整行圆角容器高亮且无 `::before` 左竖条；横向标签/筛选保持透明 + 短下划线。
+- [ ] 选中容器 `text-1` 对比度 ≥4.5:1；控件标记与填充 ≥3:1（WCAG 1.4.11）。
 - [ ] 指示器 glyph 与填充配对且 ≥3:1；不复用正文前景色。
 - [ ] 披露展开/收起有中间态且无布局闪跳；reduce-motion 立即到终态且 aria/inert 同步。
 
@@ -238,3 +241,16 @@ const state = disabled
 - [ ] 定位函数只出现在 open / resize 路径，不出现在筛选/输入处理器。
 - [ ] 空态聚焦、首字、清空、失焦期间宿主卡片与输入框几何不变；支持提示槽位常驻布局。
 - [ ] 首次加载与 resize 不受布局过渡影响，输入框初始高度按真实宽度测量。
+
+---
+
+## 14. IX-11 外观三态与系统跟随（候选，待人类签署）
+
+> 本节对应 `taste/principles.json` 的 T-015，为 **candidate**；人类签署前只作推导参照，不覆盖约束库。来源：Apple HIG Dark Mode（Auto / Light / Dark）、MDN `prefers-color-scheme` 与 `color-scheme`。
+
+- **T-015 外观三态优先跟随系统**：提供「跟随系统 / 浅色 / 深色」三互斥模式，默认跟随系统；`system` 消费 `prefers-color-scheme` 并监听其变化；显式浅/深色覆盖系统且不被系统变化反转；主题切换只替换调色板（palette），组件结构与推导不变，禁止按组件写 `html[data-theme]` 补丁。
+
+验收补充：
+- [ ] 外观设置提供三选且只有一项选中；默认 `system` 的有效主题等于 `prefers-color-scheme` 结果。
+- [ ] 模拟系统外观切换时，`system` 模式实时跟随；显式浅/深色不受系统变化影响；切回 `system` 立即解析当前系统外观。
+- [ ] 主题切换只改变 palette；recipes/组件层不出现 `html[data-theme]` 组件规则。
