@@ -114,11 +114,26 @@ describe('原则消费闸门与覆盖账本', () => {
     expect(validatePrincipleConsumers(t017, spec)).toEqual([]);
   });
 
+  it('T-018..T-024 新原则均带真实消费者，正文不出现外部品牌/专有名词', () => {
+    const spec = loadSpec();
+    const banned = /\b(?:Apple|Google|Material|M3|HIG|Human Interface|iOS|macOS|Android|UIKit|SwiftUI|Jetpack|Compose|Dynamic Type|SF Symbols|WCAG|Fitts|Hicks)\b/i;
+    for (let n = 18; n <= 24; n++) {
+      const id = `T-0${n}`;
+      const principle = spec.principles.find((p: { id: string }) => p.id === id);
+      expect(principle, `${id} 应存在`).toBeDefined();
+      expect(principle.status).toBe('candidate');
+      expect(validatePrincipleConsumers(principle, spec), id).toEqual([]);
+      for (const field of ['rule', 'trigger', 'counterexample', 'revisit_on']) {
+        expect(String(principle[field] ?? ''), `${id}.${field}`).not.toMatch(banned);
+      }
+    }
+  });
+
   it('覆盖账本自动统计 solver 消费与 gap，不假装全覆盖', () => {
     const coverage = buildCoverage(loadSpec());
     expect(coverage.constraints.total).toBe(65);
-    expect(coverage.constraints.solverConsumed).toBe(6);
-    expect(coverage.constraints.unconsumed.count).toBe(59);
+    expect(coverage.constraints.solverConsumed).toBe(13);
+    expect(coverage.constraints.unconsumed.count).toBe(52);
     expect(coverage.constraints.solverConsumerMap['P-009']).toEqual([
       { kind: 'solver', ref: 'resolveAcquisitionIndex' },
       { kind: 'solver', ref: 'resolveIndexLadder' },
@@ -156,5 +171,59 @@ describe('resolveIndexLadder 索引阶梯求解器', () => {
     const r = solversModule.resolveIndexLadder({ count: 5, pitchPx: 16, maxBlockPx: 420, insetPx: 12 });
     expect(r.status).toBe('unresolved');
     expect(r.missing.join(' ')).toContain('B-touch-target-edge');
+  });
+
+  it('连续命中带模式允许视觉节距小于 32px：整条轨道独立承担 44×32 目标', () => {
+    const r = solversModule.resolveIndexLadder({
+      count: 2, pitchPx: 10, maxBlockPx: 420, insetPx: 6, fadePx: 24,
+      continuousTarget: true, targetWidthPx: 44,
+    });
+    expect(r.status).toBe('resolved');
+    expect(r.value.heightPx).toBe(32);
+    expect(r.value.overflow).toBe(false);
+    expect(r.value.markCentersPx).toEqual([11, 21]);
+    expect(r.value.target).toEqual({
+      mode: 'continuous', perTurnTarget: false, widthPx: 44, heightPx: 32,
+      minWidthPx: 44, minHeightPx: 32,
+    });
+    expect(r.value.pointerIndexAt(0, 0)).toBe(0);
+    expect(r.value.pointerIndexAt(31, 0)).toBe(1);
+  });
+
+  it('连续命中带模式仍保持固定视觉节距、有界溢出与序号定位', () => {
+    const fit = solversModule.resolveIndexLadder({
+      count: 23, pitchPx: 10, maxBlockPx: 420, insetPx: 6, fadePx: 24,
+      continuousTarget: true, targetWidthPx: 44,
+    });
+    expect(fit.status).toBe('resolved');
+    expect(fit.value.heightPx).toBe(242);
+    expect(fit.value.overflow).toBe(false);
+    expect(fit.value.markCentersPx.slice(1).every((y: number, i: number) => y - fit.value.markCentersPx[i] === 10)).toBe(true);
+
+    const overflow = solversModule.resolveIndexLadder({
+      count: 41, pitchPx: 10, maxBlockPx: 420, insetPx: 6, fadePx: 24,
+      continuousTarget: true, targetWidthPx: 44,
+    });
+    expect(overflow.status).toBe('resolved');
+    expect(overflow.value.heightPx).toBe(420);
+    expect(overflow.value.overflow).toBe(true);
+    expect(overflow.value.contentHeightPx).toBe(422);
+    expect(overflow.value.scrollRangePx).toBe(2);
+  });
+
+  it('连续命中带自身不足 44px 宽或 32px 高时显式 unresolved', () => {
+    const narrow = solversModule.resolveIndexLadder({
+      count: 2, pitchPx: 10, maxBlockPx: 420, insetPx: 6, fadePx: 24,
+      continuousTarget: true, targetWidthPx: 32,
+    });
+    expect(narrow.status).toBe('unresolved');
+    expect(narrow.missing.join(' ')).toContain('B-touch-target-min');
+
+    const short = solversModule.resolveIndexLadder({
+      count: 2, pitchPx: 5, maxBlockPx: 420, insetPx: 2, fadePx: 24,
+      continuousTarget: true, targetWidthPx: 44,
+    });
+    expect(short.status).toBe('unresolved');
+    expect(short.missing.join(' ')).toContain('B-touch-target-edge');
   });
 });

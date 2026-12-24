@@ -152,7 +152,7 @@
       "counterexample": "纯装饰性悬停高亮（不承载任何信息或操作、不改变功能可达性）可只在 hover 下出现；一旦承载信息或操作即适用本原则。",
       "status": "candidate",
       "signed_by": null,
-      "revisit_on": "WCAG 1.4.13 解读变化、或 feedback-and-states.md 交互指南修订时复审",
+      "revisit_on": "无障碍对比条款或反馈与状态指南修订时复审",
       "proposed_by": "AI（2026-12-20）",
       "created_at": "2026-12-20"
     },
@@ -256,7 +256,7 @@
       "counterexample": "纯文本正文与填充色相邻时仍用正文对比角色（brand-fg，≥4.5:1）；不得把白勾角色反过来用于正文。若主题本身是浅填充，专用 glyph 角色应取深色而非强制白色——配对关系优先于固定白色。",
       "status": "candidate",
       "signed_by": null,
-      "revisit_on": "主题新增浅色 brand 填充或 WCAG 非文本对比条款修订时复审",
+      "revisit_on": "主题新增浅色强调填充或非文本对比条款修订时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
     },
@@ -341,12 +341,13 @@
     },
     {
       "id": "T-014",
-      "rule": "选中容器形态按方向语义选择：横向标签/筛选/分页用透明表面 + 短主题色指示（下划线等）；纵向侧栏/文件/列表用整行圆角品牌 tint 容器高亮（参考 Apple sidebar / M3 navigation drawer），禁止用左侧窄竖条作为唯一选中信号；容器几何不因选中改变。",
+      "rule": "同类选择家族使用统一持久选中语法：导航、页签、筛选、设置选项、文件/产物列表均以低强度主题 tint 容器 + 内容强调表达选中，不混用下划线、矩形底、左竖条等几套语法；选中只改颜色/低强度底与文字（或等价低强度强调），不改变容器几何；目录当前行不重复加底矩形。",
       "trigger": "导航、标签、筛选、侧栏会话、文件/产物列表等选中态",
       "scope": "all-themes",
       "evidence": {
         "snapshots": [
-          "lumtract@1.4.0+2026-12-23"
+          "lumtract@1.4.0+2026-12-23",
+          "lumtract@1.9.0+2026-12-24"
         ],
         "constraints": [
           "P-001",
@@ -356,13 +357,14 @@
           "L-004"
         ],
         "docs": [
-          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选"
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md#12-ix-09-选择控件与展开动效候选",
+          "derivation/recipes/selection.json"
         ]
       },
-      "counterexample": "横向 tab 不应套用整行纵向胶囊；菜单项选中仍只 ✓；若列表行高/密度使整行容器无法清楚容纳，可保持整行容器但调整内边距/圆角，不可退回左竖条；整行即控件的表格行同样适用。",
+      "counterexample": "同一产品里横向用下划线、纵向用整块胶囊、侧栏用左竖条，或选中时只把容器变暗而内容无变化，均属未统一；容器几何不因选中改变；目录当前行不再叠加底矩形。",
       "status": "candidate",
       "signed_by": null,
-      "revisit_on": "出现新的导航/列表选中规范，或再次出现左竖条/整行中性灰时复审",
+      "revisit_on": "出现新的导航/列表选中规范，或再次出现多种选中语法并存时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
     },
@@ -438,7 +440,7 @@
     },
     {
       "id": "T-017",
-      "rule": "索引刻度按单元等距，不按内容长度拉伸：长对话/长文档导航轨的每个可导航单元（回合/章节）占据固定节距的索引槽（ladder），位置只由序号决定；内容高度与滚动比例只用于判定 active 单元，不参与刻度坐标。单元数超过可视带时在轨道内部滚动并用边缘渐隐提示；轨道有最大高度，不侵入 composer 或主阅读列；同层提供 44px 行的目录作为精确/触摸选择面。",
+      "rule": "索引刻度按单元等距，不按内容长度拉伸：长对话/长文档导航轨的每个可导航单元（回合/章节）保持固定视觉节距的索引槽（ladder），位置只由序号决定；内容高度与滚动比例只用于判定 active 单元，不参与刻度坐标。视觉密度与命中区分离：收起态整条轨道作为单一连续命中带承担 44px 宽、至少 32px 高的边缘目标，或每个单元独立达到边缘目标；展开目录的 44px 行承担精确/触摸选择。单元数超过可视带时在轨道内部滚动并用边缘渐隐提示；轨道有最大高度，不侵入 composer 或主阅读列。",
       "trigger": "对话回合刻度、文档章节导航轨、长列表索引轨等按离散单元定位的导航",
       "scope": "all-themes",
       "evidence": {
@@ -474,12 +476,308 @@
           "ref": "derivation/tests/index-ladder.mjs"
         }
       ],
-      "counterexample": "真正要表达文档像素位置的 overview ruler / minimap（代码缩略图、长文页面占比）可继续使用内容比例映射；按“第 N 回合/第 N 章”识别的导航不得用内容比例尺，也不得把超长内容当成拉大间距的理由。",
+      "counterexample": "真正要表达文档像素位置的 overview ruler / minimap（代码缩略图、长文页面占比）可继续使用内容比例映射；按“第 N 回合/第 N 章”识别的导航不得用内容比例尺，也不得把每个单元的命中下限直接当成视觉节距、把紧凑索引拉成稀疏刻度。",
       "status": "candidate",
       "signed_by": null,
       "revisit_on": "出现新的对话/文档导航范式，或实测固定节距在有界带内无法覆盖常见会话长度时复审",
       "proposed_by": "AI（2026-12-23）",
       "created_at": "2026-12-23"
+    },
+    {
+      "id": "T-018",
+      "rule": "容器与内容成对：每个表面容器必须声明唯一匹配的前景内容角色与必要边界角色；浅色、深色外观分别求解并检查成对对比度；正文、大字/粗体、非文字控件按各自阈值判定；不得用同一前景色跨多个容器硬套，也不得只靠颜色区分状态。",
+      "trigger": "主题令牌、表面容器、文本/图标/边框/禁用态角色",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003",
+          "D-006"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveColorRoles"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/color-role-matrix.mjs"
+        }
+      ],
+      "counterexample": "把一个主墨色复制到所有深浅容器上；或只验证单个文字对背景、不验证表面/强调容器/禁用态；或增强对比时只改一处导致其余配对失效。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "新增表面/强调容器角色、调色板或对比阈值口径修订时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
+    },
+    {
+      "id": "T-019",
+      "rule": "表面层级有限且先边界后阴影：按角色声明有限层级；相邻表面先保证可感知的边界或色调差，再考虑阴影；深色外观用亮度/边界表达抬升，不默认加重阴影；遮罩只用于模态阻断且单独成角色。",
+      "trigger": "弹层、卡片、菜单、面板、模态遮罩与重叠表面",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003",
+          "D-006",
+          "R-001"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveSurfaceRole"
+        },
+        {
+          "kind": "solver",
+          "ref": "resolveColorRoles"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/color-role-matrix.mjs"
+        }
+      ],
+      "counterexample": "只靠加重阴影区分层级；在暗色主题把抬升表面做得更暗；用遮罩装饰非模态卡片；无色调差也无边界/阴影却宣称分层。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "出现新的表面层级或遮罩语义时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
+    },
+    {
+      "id": "T-020",
+      "rule": "交互状态叠加由内容色派生且同一时刻只叠一层：悬停、按下、聚焦、拖拽用半透明状态层或等价结构通道，透明度由可觉差与合成后对比度共同求解；选中是持久角色，不能用按压或整块变暗替代；禁用态明确不可操作且保持可读，不以颜色作为唯一信号。",
+      "trigger": "按钮、行、页签、筛选片、输入框、可选列表项",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003",
+          "R-001"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveStateLayer"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/state-layer.mjs"
+        }
+      ],
+      "counterexample": "堆叠多层半透明层；用整块变暗当选中；禁用态低到不可读或看起来仍可操作；状态只靠颜色区分而无结构/语义信号。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "交互状态语义或透明层合成模型变化时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
+    },
+    {
+      "id": "T-021",
+      "rule": "动效按角色与空间因果选择：小反馈要快，状态切换要稳，进入缓停，退出更快且方向与入口一致；屏内往返保持对称；高频输入不加装饰性动效；任何动效都不得阻塞操作。",
+      "trigger": "页面/弹层开合、展开收起、状态切换、按钮反馈、定位引导",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-004",
+          "P-005",
+          "P-006"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveMotion"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/motion-role-check.mjs"
+        }
+      ],
+      "counterexample": "所有转场共用一条时长和缓动；退出比进入更慢；在逐字输入或高频悬停上加位移/缩放；等待动画结束才提交状态或恢复焦点。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "动效窗口约束修订或引入新转场类型时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
+    },
+    {
+      "id": "T-022",
+      "rule": "运动可被输入打断并可反向：手势与连续跟手运动按当前位置/速度续接，取消或反向不从头重播；减少动态开启时改用不位移的透明度反馈、瞬时终态或非动效提示，禁止缩放、视差与边缘运动。",
+      "trigger": "抽屉/弹层拖拽、手势关闭、搜索/面板开合、系统减少动态",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-004",
+          "P-005",
+          "R-005"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveMotion"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/motion-role-check.mjs"
+        }
+      ],
+      "counterexample": "中途反向后从头播放；关闭要等 transitionend；减少动态仍保留缩放/视差；动效是唯一反馈通道。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "手势/可中断动效或减少动态替代口径变化时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
+    },
+    {
+      "id": "T-023",
+      "rule": "显示偏好是令牌上下文而非特例补丁：增强对比、减少动态、减少透明分别切换角色令牌或反馈通道，不改变信息架构；减少透明时半透明/模糊表面退化为可读不透明表面，并复核对比度。",
+      "trigger": "外观、对比度、动态、透明度偏好切换",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-001",
+          "P-003",
+          "D-006",
+          "R-001",
+          "R-005"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveDesignContext"
+        },
+        {
+          "kind": "solver",
+          "ref": "resolveColorRoles"
+        },
+        {
+          "kind": "solver",
+          "ref": "resolveMotion"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/color-role-matrix.mjs"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/motion-role-check.mjs"
+        }
+      ],
+      "counterexample": "只在个别组件写媒体查询特例；增强对比只改文字不改边界/状态层；减少透明后文字对比跌破阈值；偏好切换改变布局结构。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "新增显示偏好通道或半透明表面时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
+    },
+    {
+      "id": "T-024",
+      "rule": "字体角色少而稳，随用户字号等比缩放并允许重排：同层级字号/行高/字重随缩放保持相对关系；大字号优先换行/堆叠而非截断；正文不用纤细体和长段全大写/斜体；行宽设上限；图标随相关文本同步放大。",
+      "trigger": "排版尺度、正文/标签/标题、窄屏与用户字号放大",
+      "scope": "all-themes",
+      "evidence": {
+        "snapshots": [
+          "lumtract@1.9.0+2026-12-24"
+        ],
+        "constraints": [
+          "P-001"
+        ],
+        "docs": [
+          "web-viewer/public/docs/engineering-guide/interaction/feedback-and-states.md",
+          "web-viewer/public/docs/constraints.md"
+        ]
+      },
+      "consumers": [
+        {
+          "kind": "solver",
+          "ref": "resolveTypeScale"
+        },
+        {
+          "kind": "surface",
+          "ref": "dsh.intent-workbench"
+        },
+        {
+          "kind": "test",
+          "ref": "derivation/tests/type-scale.mjs"
+        }
+      ],
+      "counterexample": "字号放大到 200% 仍截断正文或横向滚动；靠缩字号硬塞布局；正文用纤细体或长段全大写/斜体；每个组件各自硬编码字号不复用角色。",
+      "status": "candidate",
+      "signed_by": null,
+      "signed_at": null,
+      "revisit_on": "排版尺度或大字号重排策略修订时复审",
+      "proposed_by": "AI（2026-12-24）",
+      "created_at": "2026-12-24"
     }
   ]
 }

@@ -123,7 +123,7 @@ describe('J3 · 上下文推导与静态令牌同源', () => {
     for (const entry of more.foreground) {
       expect(entry.result.status, `${entry.name} 应可求解`).toBe('resolved');
       if (entry.result.status === 'resolved') {
-        const required = entry.role === 'text' ? 7 : 3;
+        const required = entry.role === 'text' ? 7 : 4.5;
         expect(entry.result.required).toBe(required);
         expect(entry.result.achieved).toBeGreaterThanOrEqual(required);
         expect(more.cssVars[entry.name]).toBe(entry.result.value);

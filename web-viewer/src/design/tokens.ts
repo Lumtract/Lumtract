@@ -1,7 +1,7 @@
 /**
  * Lumtact · 水之波光 · 触境
  * 设计令牌 · TypeScript 单一事实源
- * v10.0.2-alpha
+ * v10.0.3-alpha
  *
  * 【为什么有 TS 版本】
  * CSS 变量无法被类型检查，也无法在 JS 逻辑里被引用。
@@ -14,6 +14,8 @@
  */
 
 import {
+  MOTION_EASINGS,
+  resolveColorRoles,
   resolveConcentricRadius,
   resolveDesignContext,
   resolveFocusChannel,
@@ -237,12 +239,124 @@ export const tier = {
 
 export type Tier = 'T0' | 'T1' | 'T2' | 'T3';
 
-/** 时间令牌 */
+/** 时间令牌：每个角色受既有 P-004/005/006 窗口约束。 */
 export const dur = {
-  press: tok(120, ['ENG'], ['P-004', 'P-005'], '按下过渡工程参考：首次可感反馈即时出现（P-004 上限 ≤100ms），120ms 只是轻量应答收尾，不声称 >100ms 下限', 'clay'),
-  state: tok(200, ['PHYS'], ['P-005'], '200–350ms 注意力切换舒适区', 'diamond'),
-  enter: tok(260, ['PHYS'], ['P-005'], '入场转场', 'diamond'),
+  press: tok(100, ['ENG'], ['P-004'], '按压/点击反馈：首次可感反馈 ≤100ms（P-004）；不再用 120ms 收尾掩盖响应窗', 'clay'),
+  state: tok(200, ['PHYS'], ['P-005'], '状态切换：200–350ms 注意力切换舒适区', 'diamond'),
+  enter: tok(320, ['PHYS'], ['P-005'], '进入：200–350ms 窗口上半区，缓停', 'diamond'),
+  exit: tok(220, ['PHYS'], ['P-005'], '退出：200–350ms 窗口下半区，且不长于进入', 'diamond'),
+  move: tok(260, ['PHYS'], ['P-005'], '手势松手回落/位置连续变化', 'diamond'),
+  guidance: tok(520, ['PHYS'], ['P-006'], '一次性引导：≤600ms 心流打断线，每会话最多 3 次', 'clay'),
 } as const;
+
+/** 动效缓动角色：GENE 曲线，不冒充生理钻石。 */
+export const ease = {
+  standard: tok(MOTION_EASINGS.standard, ['GENE'], [], '状态/反馈常规缓动；起手果断、尾部平滑', 'clay'),
+  enter: tok(MOTION_EASINGS.enter, ['GENE'], [], '进入/回落减速缓动', 'clay'),
+  exit: tok(MOTION_EASINGS.exit, ['GENE'], [], '退出加速缓动；与更快时长配合', 'clay'),
+  emphasized: tok(MOTION_EASINGS.emphasized, ['GENE'], [], '强调/引导的柔和强调曲线', 'clay'),
+} as const;
+
+/** 排版角色：少量稳定角色，随用户字号等比缩放（solver 负责重排姿态）。 */
+export const type = {
+  body: {
+    size: tok(14, ['GENE'], ['P-001'], '正文基础字号；随用户字号缩放', 'clay'),
+    lineHeight: tok(22, ['GENE'], ['P-001'], '正文行高 ≈1.57', 'clay'),
+    weight: tok(400, ['GENE'], [], '正文不使用纤细体', 'clay'),
+    measure: tok('68ch', ['GENE'], [], '正文行宽上限；避免长行丢行', 'clay'),
+  },
+  label: {
+    size: tok(12, ['GENE'], [], '标签/控件文字', 'clay'),
+    lineHeight: tok(18, ['GENE'], [], '标签行高 1.5', 'clay'),
+    weight: tok(500, ['GENE'], [], '标签中等字重', 'clay'),
+    measure: tok('none', ['GENE'], [], '标签不设行宽上限', 'clay'),
+  },
+  title: {
+    size: tok(16, ['GENE'], [], '标题层级', 'clay'),
+    lineHeight: tok(24, ['GENE'], [], '标题行高 1.5', 'clay'),
+    weight: tok(600, ['GENE'], [], '标题半粗体', 'clay'),
+    measure: tok('48ch', ['GENE'], [], '标题行宽上限', 'clay'),
+  },
+  caption: {
+    size: tok(10, ['GENE'], [], '说明/元信息小字', 'clay'),
+    lineHeight: tok(15, ['GENE'], [], '说明行高 1.5', 'clay'),
+    weight: tok(500, ['GENE'], [], '小字用中等字重补偿可读性', 'clay'),
+    measure: tok('none', ['GENE'], [], '说明不设行宽上限', 'clay'),
+  },
+} as const;
+
+/** 主题调色板种子：只提供色相/明度引用，成对关系由 resolveColorRoles 求解。 */
+const COLOR_PALETTE_SEEDS = {
+  light: {
+    canvas: '#FFFFFF',
+    surface: '#FAFAFA',
+    raised: '#F2F2F2',
+    overlay: '#F2F2F2',
+    contentPrimary: '#1A1A1A',
+    contentSecondary: '#5A5A5A',
+    contentTertiary: '#666666',
+    contentDisabled: '#8A8A8A',
+    accent: '#2B8CBE',
+    accentContent: '#06131A',
+    accentContainer: '#D9EAF4',
+    accentContainerContent: '#1A1A1A',
+    border: '#E2E2E2',
+    borderStrong: '#CFCFCF',
+    scrim: 'rgba(0, 0, 0, .32)',
+  },
+  dark: {
+    canvas: '#1A1A1A',
+    surface: '#1F1F1F',
+    raised: '#262626',
+    overlay: '#262626',
+    contentPrimary: '#EDEDED',
+    contentSecondary: '#A8A8A8',
+    contentTertiary: '#949494',
+    contentDisabled: '#7A7A7A',
+    accent: '#2B8CBE',
+    accentContent: '#06131A',
+    accentContainer: '#223743',
+    accentContainerContent: '#EDEDED',
+    border: '#2E2E2E',
+    borderStrong: '#3D3D3D',
+    scrim: 'rgba(0, 0, 0, .55)',
+  },
+} as const;
+
+const COLOR_ROLE_KEYS = [
+  'canvas', 'surface', 'raised', 'overlay',
+  'contentPrimary', 'contentSecondary', 'contentTertiary', 'contentDisabled',
+  'accent', 'accentContent', 'accentContainer', 'accentContainerContent',
+  'border', 'borderStrong', 'scrim',
+] as const;
+
+function resolvedColorGroup(contrast: 'standard' | 'more') {
+  const out: Record<'light' | 'dark', Record<string, Annotated<string>>> = { light: {}, dark: {} };
+  for (const appearance of ['light', 'dark'] as const) {
+    const solved = resolveColorRoles({
+      palettes: COLOR_PALETTE_SEEDS,
+      appearance,
+      context: { appearance, contrast },
+    });
+    if (solved.status !== 'resolved') {
+      throw new Error(`色角色应由 resolveColorRoles 成对求解，收到 ${solved.status}：${solved.missing?.join('; ')}`);
+    }
+    for (const key of COLOR_ROLE_KEYS) {
+      const value = solved.value.roles[key] as string;
+      out[appearance][key] = tok(
+        value,
+        ['GENE', 'ENG'],
+        ['P-001', 'P-003', 'D-006'],
+        `resolveColorRoles 成对求解（${appearance}/${contrast}）：${key}；${solved.value.pairs.length} 对全部通过`,
+        'clay',
+      );
+    }
+  }
+  return out;
+}
+
+export const color = resolvedColorGroup('standard');
+export const colorHighContrast = resolvedColorGroup('more');
 
 /** 空间令牌（4px 网格） */
 export const sp = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24 } as const;

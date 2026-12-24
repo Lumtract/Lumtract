@@ -109,19 +109,26 @@
   --wave-from:    0.06;
 
   /* ── 时间令牌 ──────────────────────────────────────────
-     [ENG: P-004] 响应上限 ≤100ms（首次可感反馈；行业实证阈值，待一手文献复核）
-     [PHYS: P-005] 200–350ms 注意力切换舒适区
-     --dur-press 120ms 只是按下过渡的工程参考，不声称 >100ms 下限（ADR-0009）
+     [ENG: P-004] 首次可感反馈 ≤100ms
+     [PHYS: P-005] 200–350ms 注意力切换舒适区；退出不长于进入
+     [PHYS: P-006] 一次性引导 ≤600ms
   */
-  --dur-press:    120ms;
+  --dur-press:    100ms;
   --dur-state:    200ms;
-  --dur-enter:    260ms;
+  --dur-enter:    320ms;
+  --dur-exit:     220ms;
+  --dur-move:     260ms;
+  --dur-guidance: 520ms;
 
-  /* 通用缓动。
-     [ENG] 陶土。状态切换用，非波纹用（波纹用 --wave-ease）。
+  /* 通用缓动角色。
+     [GENE] 陶土。状态/反馈用 standard；进入减速、退出加速。
      AUD-010：此前以字面量形式在 lumtact.css 里重复 6 次作为 fallback，
      改一次需改 6 处 —— 正是 AUD-007 警告的漂移模式。 */
   --ease-out:     cubic-bezier(.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-enter:   cubic-bezier(0, 0, .2, 1);
+  --ease-exit:    cubic-bezier(.4, 0, 1, 1);
+  --ease-emphasized: cubic-bezier(.2, .8, .2, 1);
 
   /* ── 空间 ──────────────────────────────────────────────
      [ENG] 4px 网格
@@ -232,6 +239,23 @@
   --wb-running-border:         #254A5C;
   --wb-running-fg:             var(--wb-link);
   --wb-running-on-fill:        var(--brand-fg);
+
+  /* 语义色角色（resolveColorRoles 成对求解，暗色默认） */
+  --color-canvas:              #1A1A1A;
+  --color-surface:             #1F1F1F;
+  --color-raised:              #262626;
+  --color-overlay:             #262626;
+  --color-content-primary:     #EDEDED;
+  --color-content-secondary:   #A8A8A8;
+  --color-content-tertiary:    #949494;
+  --color-content-disabled:    #7A7A7A;
+  --color-accent:              #2B8CBE;
+  --color-accent-content:      #06131A;
+  --color-accent-container:    #223743;
+  --color-accent-container-content: #EDEDED;
+  --color-border:              #2E2E2E;
+  --color-border-strong:       #3D3D3D;
+  --color-scrim:               rgba(0, 0, 0, .55);
 }
 
 /* ── 浅色主题 ───────────────────────────────────────────
@@ -307,6 +331,23 @@
 
   --wb-running-bg:          #E6F2F8;
   --wb-running-border:      #9CC7DD;
+
+  /* 语义色角色（resolveColorRoles 成对求解，浅色覆盖） */
+  --color-canvas:              #FFFFFF;
+  --color-surface:             #FAFAFA;
+  --color-raised:              #F2F2F2;
+  --color-overlay:             #F2F2F2;
+  --color-content-primary:     #1A1A1A;
+  --color-content-secondary:   #5A5A5A;
+  --color-content-tertiary:    #666666;
+  --color-content-disabled:    #8A8A8A;
+  --color-accent:              #2B8CBE;
+  --color-accent-content:      #06131A;
+  --color-accent-container:    #D9EAF4;
+  --color-accent-container-content: #1A1A1A;
+  --color-border:              #E2E2E2;
+  --color-border-strong:       #CFCFCF;
+  --color-scrim:               rgba(0, 0, 0, .32);
 }
 
 /* ── 暗色主题（显式声明，覆盖 auto）───────────────────── */

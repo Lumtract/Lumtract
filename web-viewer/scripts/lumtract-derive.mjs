@@ -82,8 +82,13 @@ function buildInputs() {
 
 /* ── tokens：tokens.ts → DTCG 2025.10 + com.lumtract.derivation 扩展 ───────── */
 
-const PX = new Set(['wave.minRadius', 'wave.ringWidth', 'hit.min', 'hit.edgeMin', 'edge.width', 'focus.ring.width', 'focus.ring.offset', 'focus.ring.reach']);
-const MS = new Set(['wave.duration', 'wave.breath', 'dur.press', 'dur.state', 'dur.enter']);
+const PX = new Set([
+  'wave.minRadius', 'wave.ringWidth', 'hit.min', 'hit.edgeMin', 'edge.width',
+  'focus.ring.width', 'focus.ring.offset', 'focus.ring.reach',
+  'type.body.size', 'type.body.lineHeight', 'type.label.size', 'type.label.lineHeight',
+  'type.title.size', 'type.title.lineHeight', 'type.caption.size', 'type.caption.lineHeight',
+]);
+const MS = new Set(['wave.duration', 'wave.breath', 'dur.press', 'dur.state', 'dur.enter', 'dur.exit', 'dur.move', 'dur.guidance']);
 
 // tokens.ts 里无 Annotated 元数据的工程刻度：统一记 ENG / clay（新主题可复用，但可重选）
 const RAW_META = {
@@ -141,7 +146,7 @@ function makeToken(value, type, meta) {
   };
 }
 
-const GROUP_ORDER = ['wave', 'hit', 'edge', 'focus', 'dur', 'tier', 'sp', 'radius'];
+const GROUP_ORDER = ['wave', 'hit', 'edge', 'focus', 'dur', 'ease', 'type', 'tier', 'sp', 'radius', 'color', 'colorHighContrast'];
 
 async function buildTokens() {
   const mod = await import(pathToFileURL(join(WEB, 'src', 'design', 'tokens.ts')).href);

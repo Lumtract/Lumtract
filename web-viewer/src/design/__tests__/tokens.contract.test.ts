@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { parseCssVars, numOf } from '../contrast';
 import { findDefinedVars, findReferencedVars } from '../css-scan';
-import { wave, hit, dur, edge, focus } from '../tokens';
+import { wave, hit, dur, edge, focus, ease, color, colorHighContrast } from '../tokens';
 
 /**
  * 契约测试 · 单一事实源
@@ -34,6 +34,10 @@ describe('CSS 变量 ↔ TS 常量', () => {
     ['--edge-w', edge.width.value, '边缘遮蔽宽度'],
     ['--dur-press', dur.press.value, '按下时长'],
     ['--dur-state', dur.state.value, '状态切换时长'],
+    ['--dur-enter', dur.enter.value, '进入时长'],
+    ['--dur-exit', dur.exit.value, '退出时长'],
+    ['--dur-move', dur.move.value, '连续移动回落时长'],
+    ['--dur-guidance', dur.guidance.value, '一次性引导时长'],
     ['--focus-ring-width', focus.ring.width.value, '焦点外环宽度'],
     ['--focus-ring-offset', focus.ring.offset.value, '焦点外环间距'],
     ['--focus-ring-reach', focus.ring.reach.value, '焦点外扩通道'],
@@ -64,6 +68,35 @@ describe('CSS 变量 ↔ TS 常量', () => {
     expect(numOf(LIGHT['--edge-a']), '昼主题遮蔽强度漂移').toBe(
       edge.alphaLight.value,
     );
+  });
+
+  it('缓动令牌 CSS ↔ TS 一致', () => {
+    expect(ROOT['--ease-standard']).toBe(ease.standard.value);
+    expect(ROOT['--ease-enter']).toBe(ease.enter.value);
+    expect(ROOT['--ease-exit']).toBe(ease.exit.value);
+    expect(ROOT['--ease-emphasized']).toBe(ease.emphasized.value);
+  });
+
+  it('色角色 CSS ↔ solver 求解结果一致（暗/亮、标准/增强）', () => {
+    const roleMap: Record<string, string> = {
+      '--color-canvas': 'canvas',
+      '--color-surface': 'surface',
+      '--color-raised': 'raised',
+      '--color-content-primary': 'contentPrimary',
+      '--color-content-secondary': 'contentSecondary',
+      '--color-content-tertiary': 'contentTertiary',
+      '--color-content-disabled': 'contentDisabled',
+      '--color-accent': 'accent',
+      '--color-accent-content': 'accentContent',
+      '--color-accent-container': 'accentContainer',
+      '--color-accent-container-content': 'accentContainerContent',
+    };
+    for (const [cssVar, role] of Object.entries(roleMap)) {
+      expect(ROOT[cssVar], `暗色 ${cssVar}`).toBe(color.dark[role as keyof typeof color.dark].value);
+      expect(LIGHT[cssVar], `浅色 ${cssVar}`).toBe(color.light[role as keyof typeof color.light].value);
+    }
+    expect(colorHighContrast.dark.accent.value).toBe('#5CA7CD');
+    expect(colorHighContrast.dark.contentSecondary.value).not.toBe(color.dark.contentSecondary.value);
   });
 });
 

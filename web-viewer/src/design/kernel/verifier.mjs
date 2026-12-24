@@ -352,6 +352,17 @@ if (taste) {
       p.status !== 'active' || (Boolean(p.signed_by) && /^\d{4}-\d{2}-\d{2}$/.test(p.signed_at ?? ''));
     check('品味原则', `${p.id} 签署门`, signedOk ? 1 : 0, 1, '>=', '签署门', '', 'diamond');
   }
+  const banned = /\b(?:Apple|Google|Material|M3|HIG|Human Interface|iOS|macOS|Android|UIKit|SwiftUI|Jetpack|Compose|Dynamic Type|SF Symbols|WCAG|Fitts|Hicks)\b/i;
+  const hits = [];
+  for (const p of ps) {
+    for (const field of ['rule', 'trigger', 'counterexample', 'revisit_on']) {
+      const text = String(p[field] ?? '');
+      const match = text.match(banned);
+      if (match) hits.push(`${p.id}.${field}: ${match[0]}`);
+    }
+  }
+  check('品味原则', '原则正文无外部品牌/专有名词', hits.length, 0, '<=', 'hygiene', ' 处', 'diamond');
+  if (hits.length) results[results.length - 1].detail = hits.join('；');
 }
 
 /* ── 十一 · 推导内核（单一源 + traits 路由 + 消费闭合）────── */
